@@ -97,10 +97,6 @@
         0 12px 32px rgba(16, 60, 78, 0.14);
     /* Tint under the selected tab / segment. */
     --glass-thumb: rgba(21, 116, 147, 0.13);
-    /* Soft teal wash behind the mobile shell so the glass has colour to pick
-       up; the desktop page stays plain white. */
-    --app-wash-1: rgba(21, 116, 147, 0.17);
-    --app-wash-2: rgba(125, 227, 244, 0.26);
     --app-card: rgba(255, 255, 255, 0.84);
 }
 
@@ -218,8 +214,6 @@
         0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.3),
         0 12px 32px rgba(0, 0, 0, 0.5);
     --glass-thumb: rgba(73, 184, 220, 0.2);
-    --app-wash-1: rgba(73, 184, 220, 0.16);
-    --app-wash-2: rgba(21, 116, 147, 0.2);
     --app-card: rgba(38, 40, 43, 0.82);
 }
 
@@ -351,30 +345,6 @@
     }
     .status-edge[data-visible="true"] {
         opacity: 1;
-    }
-
-    .app-wash {
-        position: fixed;
-        inset: 0;
-        z-index: -1;
-        pointer-events: none;
-        background:
-            radial-gradient(
-                120% 55% at 0% 0%,
-                var(--app-wash-1),
-                transparent 62%
-            ),
-            radial-gradient(
-                90% 45% at 100% 18%,
-                var(--app-wash-2),
-                transparent 60%
-            ),
-            radial-gradient(
-                110% 50% at 50% 100%,
-                var(--app-wash-1),
-                transparent 65%
-            ),
-            var(--background);
     }
 
     /* App chrome shouldn't flash grey on tap or start a text selection. */

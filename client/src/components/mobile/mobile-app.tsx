@@ -175,7 +175,7 @@ export default function MobileApp({
     const savedIds = useMemo(() => savedKeySet(bookmarks), [bookmarks]);
 
     // With the sidebar the tabs' column is its own scroller, so the sidebar
-    // and the wash stay put by not scrolling at all: iPadOS can lose track of
+    // stays put by not scrolling at all: iPadOS can lose track of
     // sticky and fixed elements against the document, and they then slide away
     // with the page. Elsewhere the document scrolls, and this stays null.
     const scrollerRef = useRef<HTMLDivElement>(null);
@@ -403,8 +403,6 @@ export default function MobileApp({
                     : "min-h-dvh",
             )}
         >
-            <div aria-hidden="true" className="app-wash" />
-
             {sidebar && (
                 <Sidebar
                     tab={tab}

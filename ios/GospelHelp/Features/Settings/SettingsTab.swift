@@ -1,5 +1,8 @@
 import SwiftUI
 
+/// Widest a settings form gets on iPad.
+private let formWidth: CGFloat = 760
+
 struct SettingsTab: View {
     @Environment(BookmarkStore.self) private var bookmarks
     @Environment(RecentSearchStore.self) private var recents
@@ -35,7 +38,7 @@ struct SettingsTab: View {
                     Link(destination: URL(string: AppConfig.webBase)!) {
                         Label {
                             HStack {
-                                Text("Gospel Help on the web").foregroundStyle(.primary)
+                                Text("Gospel Help on the web").foregroundStyle(Color.primary)
                                 Spacer()
                                 Image(systemName: "arrow.up.right").font(.footnote).foregroundStyle(.tertiary)
                             }
@@ -91,10 +94,10 @@ struct SettingsTab: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .frame(maxWidth: formWidth)
+            .frame(maxWidth: .infinity)
             .background { AppWash() }
             .navigationTitle("Settings")
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
         }
     }
 
@@ -130,7 +133,8 @@ struct MCPView: View {
                 Text("Gospel Help is also a remote MCP server. Add its URL to any MCP-capable agent and it can search the scriptures and talks as tools, with no install.")
                     .foregroundStyle(.secondary)
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+                    // Clear of the row's rounded corners, which clip.
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
             }
             Section("Server URL") {
                 HStack {
@@ -184,6 +188,8 @@ struct MCPView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .frame(maxWidth: formWidth)
+        .frame(maxWidth: .infinity)
         .background { AppWash() }
         .navigationTitle("Use with AI agents")
         .navigationBarTitleDisplayMode(.inline)

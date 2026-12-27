@@ -1,41 +1,15 @@
 import XCTest
 
-/// Drives the main flows end to end against the live API and keeps a
-/// screenshot of each screen (attachments in the .xcresult). Set
-/// GH_ORIENTATION=landscape, GH_THEME=dark, GH_ASK=1 to vary a run.
-final class TourTests: XCTestCase {
-    private var app: XCUIApplication!
-    private var device = ""
-    private var shot = 0
-
-    override func setUp() async throws {
-        continueAfterFailure = false
-    }
-
+/// Drives the main flows end to end against the live API. Set GH_ASK=1 to ask
+/// one real question too.
+final class TourTests: ScreenshotTestCase {
     @MainActor
-    func testTour() throws {
-        let env = ProcessInfo.processInfo.environment
-        if env["GH_ORIENTATION"] == "landscape" {
-            XCUIDevice.shared.orientation = .landscapeLeft
-        } else {
-            XCUIDevice.shared.orientation = .portrait
-        }
-        app = XCUIApplication()
-        app.launchArguments = ["-GHResetState", "-gs-theme", env["GH_THEME"] ?? "light"]
-        app.launch()
-        device = env["GH_NAME"] ?? "device"
-
-        let field = app.textFields["searchField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
+    func testTour() {
+        let app = launch()
         capture("start")
 
-        // Search
-        field.tap()
-        field.typeText("charity never faileth")
-        app.buttons["searchSubmit"].tap()
-        let count = app.staticTexts["resultCount"]
-        XCTAssertTrue(count.waitForExistence(timeout: 60), "results never arrived")
-        XCTAssertTrue(count.label.contains("results"))
+        search("charity never faileth", in: app)
+        XCTAssertTrue(app.staticTexts["resultCount"].label.contains("results"))
 
         // Save the first two results.
         let bookmarks = app.buttons.matching(identifier: "bookmarkButton")
@@ -44,9 +18,7 @@ final class TourTests: XCTestCase {
         bookmarks.element(boundBy: 1).tap()
         capture("results")
 
-        // Open a passage (a sheet on phones, the pane on wide screens).
-        app.staticTexts.matching(identifier: "resultHeading").element(boundBy: 0).tap()
-        XCTAssertTrue(app.buttons["Read"].waitForExistence(timeout: 5))
+        openFirstResult(in: app)
         let context = app.buttons["Read surrounding verses"]
         if context.waitForExistence(timeout: 3) {
             context.tap()
@@ -57,7 +29,7 @@ final class TourTests: XCTestCase {
         if close.exists { close.tap() }
 
         // Ask (optional: each run uses one real question).
-        tab("Ask")
+        tab("Ask", in: app)
         if env["GH_ASK"] == "1" {
             let ask = app.textViews["askField"].exists ? app.textViews["askField"] : app.textFields["askField"]
             XCTAssertTrue(ask.waitForExistence(timeout: 5))
@@ -73,32 +45,15 @@ final class TourTests: XCTestCase {
         }
         capture("ask")
 
-        tab("Saved")
+        tab("Saved", in: app)
         XCTAssertTrue(app.staticTexts["2 passages · kept on this device"].waitForExistence(timeout: 5))
         capture("saved")
 
-        tab("Settings")
+        tab("Settings", in: app)
         XCTAssertTrue(app.staticTexts["The library, by the numbers"].waitForExistence(timeout: 5))
         capture("settings")
         app.staticTexts["The library, by the numbers"].tap()
         sleep(6)
         capture("stats")
-    }
-
-    @MainActor
-    private func tab(_ name: String) {
-        // The tab bar, or the sidebar on wide screens.
-        let button = app.tabBars.buttons[name].exists ? app.tabBars.buttons[name] : app.buttons[name].firstMatch
-        button.tap()
-        sleep(1)
-    }
-
-    @MainActor
-    private func capture(_ name: String) {
-        shot += 1
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = String(format: "%@-%02d-%@", device, shot, name)
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 }

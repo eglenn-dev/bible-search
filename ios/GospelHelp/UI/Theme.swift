@@ -23,27 +23,63 @@ extension Color {
     }
 }
 
-extension Font {
-    /// Passage and answer text.
-    static func reading(_ size: CGFloat, relativeTo style: Font.TextStyle = .body) -> Font {
-        .system(size: size, design: .serif).leading(.loose)
+/// Passage and answer text: a serif that grows with the system text size
+/// (`Font.system(size:)` alone never does).
+private struct ReadingFont: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+
+    init(size: CGFloat) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
     }
 
+    func body(content: Content) -> some View {
+        content.font(.system(size: size, design: .serif).leading(.loose))
+    }
+}
+
+extension View {
+    func readingFont(_ size: CGFloat) -> some View { modifier(ReadingFont(size: size)) }
+}
+
+extension Font {
     static func display(_ style: Font.TextStyle, weight: Font.Weight = .semibold) -> Font {
         .system(style, design: .serif, weight: weight)
     }
 }
 
+extension EnvironmentValues {
+    /// The window's size, for `AppWash` to line up with. Nil in a sheet,
+    /// which has a wash of its own.
+    @Entry var washSize: CGSize?
+}
+
 /// The soft teal wash behind every screen, so the glass has colour to pick up.
+/// Each screen draws its part of one window-sized wash, so there's no seam
+/// between the list and the reading pane beside it.
 struct AppWash: View {
+    @Environment(\.washSize) private var windowSize
+
     var body: some View {
+        Color.pageBackground
+            .overlay {
+                GeometryReader { proxy in
+                    let frame = proxy.frame(in: .global)
+                    let size = windowSize ?? proxy.size
+                    gradients
+                        .frame(width: size.width, height: size.height)
+                        .offset(x: windowSize == nil ? 0 : -frame.minX, y: windowSize == nil ? 0 : -frame.minY)
+                }
+            }
+            .clipped()
+            .ignoresSafeArea()
+    }
+
+    private var gradients: some View {
         ZStack {
-            Color.pageBackground
             RadialGradient(colors: [.washB, .clear], center: .topLeading, startRadius: 0, endRadius: 520)
             RadialGradient(colors: [.washA, .clear], center: .topTrailing, startRadius: 0, endRadius: 600)
             RadialGradient(colors: [.washA.opacity(0.6), .clear], center: .bottomLeading, startRadius: 0, endRadius: 700)
         }
-        .ignoresSafeArea()
     }
 }
 

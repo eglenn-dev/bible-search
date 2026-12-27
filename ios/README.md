@@ -4,7 +4,7 @@ A native SwiftUI app with the web app's features (Search, Ask, Saved and Setting
 
 ## Requirements
 
-- Xcode 26 or later (built and tested with Xcode 27.2, iOS 27.2 simulators)
+- Xcode 26 or later (built and tested with Xcode 27.3, iOS 27.2 simulators)
 - iOS / iPadOS 26.0 deployment target
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) to regenerate the project after adding or removing files (`brew install xcodegen`)
 
@@ -34,7 +34,10 @@ xcodebuild -project GospelHelp.xcodeproj -scheme GospelHelp \
 # End-to-end tour against the live API, saving a screenshot of every
 # screen into the .xcresult. Variables: GH_NAME, GH_ORIENTATION
 # (portrait|landscape), GH_THEME (light|dark), GH_ASK=1 (asks one real
-# question, which counts against the day's Ask quota).
+# question, which counts against the day's Ask quota), GH_TEXT_SIZE
+# (a Dynamic Type size, such as AccessibilityL). ScreensTests covers the
+# rest: reference search, filters, stats, links, and rotating with a
+# passage open.
 TEST_RUNNER_GH_NAME=ipad TEST_RUNNER_GH_ORIENTATION=landscape \
 xcodebuild -project GospelHelp.xcodeproj -scheme GospelHelpTour \
   -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5)' \
@@ -62,7 +65,10 @@ The layout follows the window's size, not the device model, so iPad multitasking
 
 - **Narrow** (iPhones, the Duo folded on its 466×678pt outer panel): the system tab bar, and passages open in a glass sheet (medium/large detents).
 - **Regular width** (iPad portrait, windows ≥ ~700pt): the iPadOS floating tab bar, which can become a sidebar; a centered 700pt reading column; passages still open in a sheet.
-- **Wide** (≥ 1100pt, e.g. iPad landscape) **or wide-but-short** (≥ 880pt wide and under 760pt tall: the Duo unfolded at 951×669pt, large iPhones in landscape): a split view with the passage in a reading pane beside the list. Folding or rotating moves an open passage between the pane and a sheet without losing it.
+- **Wide** (≥ 1100pt, e.g. iPad landscape) **or wide-but-short** (≥ 880pt wide and under 760pt tall: the Duo unfolded at 951×669pt): a split view with the passage in a reading pane beside the list. The pane stays put on every tab at ≥ 1100pt; smaller windows drop it on Settings. Folding or rotating moves an open passage between the pane and a sheet without losing it.
+- **iPhones in landscape** (under 500pt tall): the search controls share one row, and from 800pt wide an open passage gets the reading pane. With nothing open, the list keeps the full width.
+
+Text follows the system's text size everywhere, scripture included.
 
 ## Behaviour notes
 

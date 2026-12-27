@@ -26,6 +26,9 @@ final class ToastWindowPresenter {
         host.rootView = view
         host.view.backgroundColor = .clear
         host.sizingOptions = []
+        // The window already sits below the status bar. Left on, the safe
+        // area counts twice and pushes the toast down over the search field.
+        host.safeAreaRegions = []
         self.host = host
 
         let window = self.window ?? UIWindow(windowScene: scene)

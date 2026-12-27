@@ -63,7 +63,7 @@ struct ResultCard: View {
             }
 
             Text(passage.text)
-                .font(.reading(17))
+                .readingFont(17)
                 .lineLimit(4)
                 .lineSpacing(2)
                 .multilineTextAlignment(.leading)
@@ -126,7 +126,7 @@ private struct PassagePreview: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(passage.eyebrow).font(.footnote).foregroundStyle(.secondary)
             Text(passage.heading).font(.display(.title3)).foregroundStyle(Color.brand)
-            Text(passage.text).font(.reading(17))
+            Text(passage.text).readingFont(17)
         }
         .padding(20)
         .frame(width: 360, alignment: .leading)

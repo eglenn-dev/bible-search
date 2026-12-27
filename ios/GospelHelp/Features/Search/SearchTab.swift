@@ -5,6 +5,7 @@ struct SearchTab: View {
     @Environment(AppRouter.self) private var router
     @Environment(BookmarkStore.self) private var bookmarks
     @Environment(NetworkMonitor.self) private var network
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var filtersOpen = false
 
     var body: some View {
@@ -37,6 +38,7 @@ struct SearchTab: View {
                     .frame(maxWidth: .infinity)
                 }
                 .scrollDismissesKeyboard(.immediately)
+                .scrollEdgeEffectStyle(.soft, for: .top)
                 // A new set of results starts at the top; "Load more" keeps
                 // the reader's place.
                 .onChange(of: model.scrollGeneration) { _, _ in
@@ -52,6 +54,8 @@ struct SearchTab: View {
             .navigationTitle("Gospel Help")
             .navigationSubtitle(model.hasSearched ? "" : "135,000+ passages from the Gospel Library")
             .navigationBarTitleDisplayMode(model.hasSearched ? .inline : .large)
+            // A phone on its side needs the height for results.
+            .toolbarVisibility(verticalSizeClass == .compact ? .hidden : .automatic, for: .navigationBar)
             .sheet(isPresented: $filtersOpen) {
                 FilterSheet()
                     .presentationDetents([.medium, .large])
@@ -66,13 +70,44 @@ private struct SearchHeader: View {
     @Environment(SearchModel.self) private var model
     @Environment(BackendMonitor.self) private var backend
     @Environment(NetworkMonitor.self) private var network
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.splitView) private var splitView
     @FocusState private var focused: Bool
 
+    /// A phone on its side: keep the header short.
+    private var short: Bool { verticalSizeClass == .compact }
+    /// Room for the mode and Filters beside the field.
+    private var oneRow: Bool { short && !splitView }
+
     var body: some View {
+        let layout = oneRow
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+
+        layout {
+            search
+            controls
+                .frame(maxWidth: oneRow ? 270 : .infinity)
+                .frame(minHeight: oneRow ? 52 : nil)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
+        .animation(.smooth, value: model.shownVerse?.text)
+        .animation(.smooth(duration: 0.2), value: model.versePreview == nil)
+        .animation(.smooth, value: showsVerse)
+    }
+
+    /// The verse helps while typing a reference; once its results are up it
+    /// only takes their room.
+    private var showsVerse: Bool { focused || !model.hasSearched }
+
+    /// The field, with whatever it has to say below it.
+    private var search: some View {
         @Bindable var model = model
         let disabled = backend.status == .down && network.isOnline
 
-        VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 10) {
             GlassEffectContainer {
                 HStack(spacing: 8) {
                     Image(systemName: model.queryType == .natural ? "magnifyingglass" : "book.closed")
@@ -141,14 +176,14 @@ private struct SearchHeader: View {
                     .accessibilityIdentifier("referenceUnchecked")
             }
 
-            if model.queryType == .scripture, let verse = model.shownVerse {
+            if model.queryType == .scripture, showsVerse, let verse = model.shownVerse {
                 VStack(alignment: .leading, spacing: 2) {
                     if let source = verse.source {
                         Text(source.longLabel).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                     }
                     Text("“\(verse.text)”")
-                        .font(.reading(16))
-                        .lineLimit(3)
+                        .readingFont(16)
+                        .lineLimit(short ? 1 : 3)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
@@ -159,41 +194,41 @@ private struct SearchHeader: View {
                 .transition(.opacity.combined(with: .move(edge: .top)))
                 .accessibilityIdentifier("versePreview")
             }
-
-            HStack(spacing: 10) {
-                Picker("Search mode", selection: $model.queryType) {
-                    Text("Natural").tag(QueryType.natural)
-                    Text("Reference").tag(QueryType.scripture)
-                }
-                .pickerStyle(.segmented)
-
-                Button {
-                    filtersOpen = true
-                } label: {
-                    Image(systemName: "line.3.horizontal.decrease")
-                        .font(.body.weight(.semibold))
-                        .frame(width: 22, height: 22)
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .overlay(alignment: .topTrailing) {
-                    if model.filterCount > 0 {
-                        Text("\(model.filterCount)")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(Color.onBrand)
-                            .frame(minWidth: 18, minHeight: 18)
-                            .background(Color.brand, in: .capsule)
-                            .offset(x: 4, y: -4)
-                    }
-                }
-                .accessibilityLabel(model.filterCount > 0 ? "Filters, \(model.filterCount) active" : "Filters")
-            }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
-        .padding(.bottom, 10)
-        .animation(.smooth, value: model.shownVerse?.text)
-        .animation(.smooth(duration: 0.2), value: model.versePreview == nil)
+    }
+
+    /// The mode toggle and Filters.
+    private var controls: some View {
+        @Bindable var model = model
+
+        return HStack(spacing: 10) {
+            Picker("Search mode", selection: $model.queryType) {
+                Text("Natural").tag(QueryType.natural)
+                Text("Reference").tag(QueryType.scripture)
+            }
+            .pickerStyle(.segmented)
+
+            Button {
+                filtersOpen = true
+            } label: {
+                Image(systemName: "line.3.horizontal.decrease")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 22, height: 22)
+            }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .overlay(alignment: .topTrailing) {
+                if model.filterCount > 0 {
+                    Text("\(model.filterCount)")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Color.onBrand)
+                        .frame(minWidth: 18, minHeight: 18)
+                        .background(Color.brand, in: .capsule)
+                        .offset(x: 4, y: -4)
+                }
+            }
+            .accessibilityLabel(model.filterCount > 0 ? "Filters, \(model.filterCount) active" : "Filters")
+        }
     }
 
     private func submit() {
@@ -424,7 +459,8 @@ struct ActiveFilterChips: View {
             }
             .font(.subheadline)
             .padding(.horizontal, 12)
-            .frame(height: 34)
+            .padding(.vertical, 5)
+            .frame(minHeight: 34)
             .background(Color.brand.opacity(0.12), in: .capsule)
         }
         .buttonStyle(.plain)

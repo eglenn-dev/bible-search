@@ -345,12 +345,6 @@ func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
     }
 }
 
-extension APIError: Equatable {
-    public static func == (a: APIError, b: APIError) -> Bool {
-        a.message == b.message && a.unreachable == b.unreachable
-    }
-}
-
 // MARK: Ask
 
 @Suite struct QuestionInputTests {

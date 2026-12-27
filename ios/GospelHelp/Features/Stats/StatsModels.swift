@@ -357,7 +357,7 @@ extension KeyedDecodingContainer {
     }
 
     func int(_ key: Key) -> Int? {
-        lenient(Int.self, key) ?? number(key).map { Int($0.rounded()) }
+        lenient(Int.self, key) ?? number(key).flatMap { Int(exactly: $0.rounded()) }
     }
 
     /// An array, keeping every element that decodes.

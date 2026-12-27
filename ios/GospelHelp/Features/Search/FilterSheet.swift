@@ -151,6 +151,9 @@ struct SpeakerPicker: View {
                 HStack {
                     if store.failed {
                         Text("Speakers unavailable").foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Try again") { Task { await store.load() } }
+                            .foregroundStyle(Color.brand)
                     } else {
                         ProgressView()
                         Text("Loading speakers…").foregroundStyle(.secondary)

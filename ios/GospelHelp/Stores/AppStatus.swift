@@ -54,7 +54,12 @@ final class BackendMonitor {
     func start() {
         guard task == nil else { return }
         retry()
-        NetworkMonitor.shared.onReconnect = { [weak self] in self?.retry() }
+        NetworkMonitor.shared.onReconnect = { [weak self] in
+            // Being offline said nothing about the service: start afresh
+            // instead of showing it as down until the check comes back.
+            self?.status = .unknown
+            self?.retry()
+        }
     }
 
     func retry() {
@@ -77,7 +82,7 @@ final class BackendMonitor {
                 self.unreachable = false
             case .failure(let failure):
                 self.status = .down
-                self.error = NetworkMonitor.shared.isOnline ? failure.message : "You’re offline."
+                self.error = failure.message
                 self.unreachable = failure.unreachable
                 try? await Task.sleep(for: .seconds(10))
                 if !Task.isCancelled { self.retry() }
@@ -97,10 +102,11 @@ final class SpeakerStore {
     func load() async {
         guard speakers == nil, !loading else { return }
         loading = true
+        failed = false
         defer { loading = false }
         do {
-            speakers = try await APIClient.shared.speakers()
-            failed = false
+            // Its own task: closing the picker early shouldn't stop the load.
+            speakers = try await Task { try await APIClient.shared.speakers() }.value
         } catch {
             failed = true
         }

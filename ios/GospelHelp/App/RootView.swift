@@ -3,8 +3,8 @@ import SwiftUI
 /// Four tabs (Search, Ask, Saved, Settings). On a phone, or a folded or
 /// narrow window, they sit under the floating Liquid Glass tab bar and a
 /// passage opens in a sheet. With room (iPad, or a regular-width window),
-/// the tab bar becomes a sidebar and, from 1100pt (iPad landscape), the open
-/// passage gets its own reading pane beside the list.
+/// the tab bar moves to the top (or opens as a sidebar) and, from 1100pt (iPad
+/// landscape), the open passage gets its own reading pane beside the list.
 struct RootView: View {
     @Environment(AppRouter.self) private var router
     @Environment(BookmarkStore.self) private var bookmarks
@@ -19,12 +19,24 @@ struct RootView: View {
     /// passage sheet can close first (one view shows one sheet at a time).
     @State private var shownIncoming: ShareCodec.Incoming?
 
-    /// Wide enough to read beside the list: iPad landscape (with the
-    /// sidebar showing), or a wide but short window (an unfolded iPhone Duo,
-    /// a large iPhone in landscape) where a sheet would cover the list.
-    private var wide: Bool { width >= 1100 || (width >= 880 && size.height < 760) }
-    /// Settings has nothing to show beside it.
-    private var split: Bool { wide && router.tab != .settings }
+    /// A phone on its side. From the size, not the size class: the sheet's
+    /// binding is read while turning, when a captured environment is stale.
+    private var short: Bool { size.height < 500 && width > size.height }
+    /// Wide enough to read beside the list: iPad landscape, or a wide but
+    /// short window (an unfolded iPhone Duo, an iPhone in landscape) where a
+    /// sheet would cover the list.
+    private var wide: Bool {
+        width >= 1100 || (width >= 880 && size.height < 760) || (short && width >= 800)
+    }
+    /// iPad landscape keeps the pane on every tab: iPad opens the sidebar when
+    /// the tabs get the whole width, so dropping it on Settings swapped the
+    /// tab bar for the sidebar. In smaller windows Settings gets the room, and
+    /// a phone on its side has none to spare for an empty pane.
+    private var split: Bool {
+        width >= 1100 || (wide && router.tab != .settings && (!short || router.openPassage != nil))
+    }
+    /// The tab bar is at the bottom: every iPhone, and narrow iPad windows.
+    private var bottomTabBar: Bool { UIDevice.current.userInterfaceIdiom == .phone || sizeClass == .compact }
 
     var body: some View {
         @Bindable var router = router
@@ -47,17 +59,19 @@ struct RootView: View {
         } action: { size = $0 }
         .animation(.smooth(duration: 0.35), value: split)
         .environment(\.splitView, split)
+        .environment(\.washSize, size)
         .background { WindowSceneReader { scene = $0 } }
         .onChange(of: router.toast) { _, toast in
             toasts.show(toast, in: scene) { router.dismissToast() }
         }
         .overlay(alignment: .bottom) {
             BackendBanner()
-                .padding(.bottom, sizeClass == .compact ? 96 : 24)
+                .padding(.bottom, bottomTabBar ? (short ? 72 : 96) : 24)
                 .animation(.smooth, value: router.tab)
         }
         .sheet(item: sheetPassage) { passage in
             PassageDetail(passage: passage, presentation: .sheet)
+                .id(passage.id)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
@@ -165,7 +179,7 @@ private struct SplitViewKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The reading pane is showing (wide window, not on Settings).
+    /// The reading pane is showing.
     var splitView: Bool {
         get { self[SplitViewKey.self] }
         set { self[SplitViewKey.self] = newValue }

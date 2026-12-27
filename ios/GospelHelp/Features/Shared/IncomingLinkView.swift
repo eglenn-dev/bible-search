@@ -19,6 +19,7 @@ struct IncomingLinkView: View {
         .environment(\.inSharedLink, true)
         .sheet(item: $reading) { passage in
             PassageDetail(passage: passage, presentation: .sheet)
+                .id(passage.id)
                 .presentationDetents([.medium, .large])
                 .environment(\.passageOpener, nil)
                 .environment(\.inSharedLink, true)

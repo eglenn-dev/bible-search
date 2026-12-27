@@ -25,12 +25,17 @@ final class SearchModel {
             guard queryType != oldValue else { return }
             // A different kind of search starts from the start screen.
             goHome()
-            fieldError = nil
         }
     }
-    var query = ""
+    var query = "" {
+        didSet { if query != oldValue { fieldError = nil } }
+    }
     var reference = "" {
-        didSet { if reference != oldValue { referenceChanged() } }
+        didSet {
+            guard reference != oldValue else { return }
+            fieldError = nil
+            referenceChanged()
+        }
     }
     var sources: [Source] = []
     var filters = SearchFilters.none
@@ -51,8 +56,11 @@ final class SearchModel {
     private(set) var fieldError: String?
     /// The passage the results are "more like", while that view is up.
     private(set) var similarSeed: Passage?
+    /// The search whose results are up. "Load more" and filter changes re-run
+    /// this one, not whatever has been typed in the field since.
+    private var activeSearch: APIClient.SearchParams?
     /// What the current results were searched for (for "No results for …").
-    private(set) var activeQuery = ""
+    var activeQuery: String { activeSearch?.query ?? "" }
     /// Bumped when a new set of results lands (not "Load more"): the list
     /// scrolls back to the top.
     private(set) var scrollGeneration = 0
@@ -151,10 +159,13 @@ final class SearchModel {
         leaveSimilar()
         request += 1
         loading = false
+        pendingParams = nil
         results = []
         hasSearched = false
+        activeSearch = nil
         error = nil
         loadMoreError = nil
+        fieldError = nil
         scrollGeneration += 1
     }
 
@@ -176,7 +187,15 @@ final class SearchModel {
 
     /// Sources or filters changed: re-run what's on screen.
     func filtersChanged() async {
-        guard hasSearched, !currentQuery.isEmpty || similarSeed != nil else { return }
+        // A search still on its way takes the new settings with it.
+        if var next = pendingParams {
+            next.sources = sources
+            next.filters = filters
+            next.count = resultCount
+            await run(next, spinner: true, endingSimilar: true, showErrorInField: false, scroll: true)
+            return
+        }
+        guard hasSearched, similarSeed != nil || activeSearch != nil || !currentQuery.isEmpty else { return }
         await rerun(count: resultCount, scroll: true)
     }
 
@@ -184,13 +203,15 @@ final class SearchModel {
     /// sticks once it has loaded, so a failure leaves the button there to
     /// try again.
     func loadMore() async {
-        guard let i = resultCounts.firstIndex(of: resultCount), i + 1 < resultCounts.count, !loadingMore else { return }
+        guard let i = resultCounts.firstIndex(of: resultCount), i + 1 < resultCounts.count,
+              !loadingMore, !loading else { return }
         let next = resultCounts[i + 1]
         loadingMore = true
         defer { loadingMore = false }
+        let mine = request + 1
         if await rerun(count: next, scroll: false) {
             resultCount = next
-        } else if let error {
+        } else if mine == request, let error {
             loadMoreError = error
             self.error = nil
         }
@@ -200,7 +221,12 @@ final class SearchModel {
         guard let id = passage.apiID else { return }
         let mine = begin(spinner: true)
         defer { end(mine) }
+        // The old results aren't like this passage: show the spinner instead.
         similarSeed = passage
+        results = []
+        error = nil
+        loadMoreError = nil
+        hasSearched = true
         do {
             let response = try await api.similar(id: id, count: resultCount, sources: sources, filters: filters)
             guard mine == request else { return }
@@ -210,7 +236,6 @@ final class SearchModel {
         } catch {
             guard mine == request else { return }
             self.error = error.localizedDescription
-            hasSearched = true
         }
     }
 
@@ -218,7 +243,11 @@ final class SearchModel {
     func leaveSimilarAndReturn() async {
         guard similarSeed != nil else { return }
         leaveSimilar()
-        if currentQuery.trimmingCharacters(in: .whitespaces).isEmpty {
+        error = nil
+        if pendingParams != nil {
+            // A new search is already on its way: wait for it.
+            results = []
+        } else if activeSearch == nil {
             goHome()
         } else {
             await rerun(count: resultCount, scroll: true)
@@ -235,7 +264,7 @@ final class SearchModel {
     private func begin(spinner: Bool) -> Int {
         request += 1
         loading = spinner
-        if !spinner { pendingParams = nil }
+        pendingParams = nil
         return request
     }
 
@@ -253,11 +282,12 @@ final class SearchModel {
         if scroll { scrollGeneration += 1 }
     }
 
-    /// True when its results landed.
+    /// True when its results landed. Spins only when there's nothing to keep
+    /// showing meanwhile.
     @discardableResult
     private func rerun(count: Int, scroll: Bool) async -> Bool {
         if let seed = similarSeed, let id = seed.apiID {
-            let mine = begin(spinner: false)
+            let mine = begin(spinner: results.isEmpty)
             defer { end(mine) }
             do {
                 let response = try await api.similar(id: id, count: count, sources: sources, filters: filters)
@@ -270,7 +300,12 @@ final class SearchModel {
                 return false
             }
         }
-        return await run(params(count: count), spinner: false, endingSimilar: false, showErrorInField: false, scroll: scroll)
+        var next = params(count: count)
+        if let activeSearch {
+            next.queryType = activeSearch.queryType
+            next.query = activeSearch.query
+        }
+        return await run(next, spinner: results.isEmpty, endingSimilar: false, showErrorInField: false, scroll: scroll)
     }
 
     /// True when its results landed.
@@ -285,7 +320,7 @@ final class SearchModel {
             let next = try await api.search(params)
             guard mine == request else { return false }
             if endingSimilar { leaveSimilar() }
-            activeQuery = params.query
+            activeSearch = params
             recents?.add(params)
             land(next, scroll: scroll)
             return true
@@ -293,7 +328,8 @@ final class SearchModel {
             return false
         } catch {
             guard mine == request else { return false }
-            if showErrorInField {
+            // Under the field only while the page has something true to show.
+            if showErrorInField, !hasSearched || !results.isEmpty {
                 fieldError = error.localizedDescription
             } else {
                 self.error = error.localizedDescription
@@ -323,8 +359,8 @@ final class SearchModel {
 
     private func checkReference(_ ref: String) async {
         let result = await api.verse(reference: ref)
-        // Typed on since: that text gets its own check.
-        guard ref == trimmedReference, referenceCheck == .checking else { return }
+        // Typed on since, or overtaken by Return: that gets its own check.
+        guard !Task.isCancelled, ref == trimmedReference, referenceCheck == .checking else { return }
         switch result {
         case .found(let verse):
             referenceCheck = .found(verse)

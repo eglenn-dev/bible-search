@@ -62,7 +62,8 @@ final class AskModel {
     func ask(_ text: String) {
         task?.cancel()
         generation += 1
-        draft = ""
+        // Retrying, or tapping an example, leaves a half-typed question alone.
+        if question == text { draft = "" }
         asked = text
         status = .running
         searches = []
@@ -90,7 +91,7 @@ final class AskModel {
                     self.setClosed(closed)
                     self.asked = nil
                     self.status = .idle
-                    self.draft = text
+                    self.putBack(text)
                     return
                 }
                 self.error = (error as? LocalizedError)?.errorDescription ?? "Ask hit a problem."
@@ -110,9 +111,14 @@ final class AskModel {
         } else {
             // Nothing to keep: put the question back to edit or re-ask.
             status = .idle
-            draft = asked ?? ""
+            putBack(asked ?? "")
             asked = nil
         }
+    }
+
+    /// Returns a question to the field, unless another is being typed there.
+    private func putBack(_ text: String) {
+        if question.isEmpty { draft = text }
     }
 
     func reset() {
@@ -123,7 +129,6 @@ final class AskModel {
         segments = []
         citations = [:]
         error = nil
-        draft = ""
     }
 
     private func setClosed(_ next: AskClosed?) {

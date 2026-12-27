@@ -15,10 +15,12 @@ struct IncomingLinkView: View {
             }
         }
         .environment(\.splitView, false)
+        .environment(\.washSize, nil)
         .environment(\.passageOpener) { reading = $0 }
         .environment(\.inSharedLink, true)
         .sheet(item: $reading) { passage in
             PassageDetail(passage: passage, presentation: .sheet)
+                .id(passage.id)
                 .presentationDetents([.medium, .large])
                 .environment(\.passageOpener, nil)
                 .environment(\.inSharedLink, true)

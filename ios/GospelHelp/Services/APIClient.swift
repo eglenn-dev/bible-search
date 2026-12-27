@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 /// A failure worth showing as-is.
-struct APIError: LocalizedError, Sendable {
+struct APIError: LocalizedError, Sendable, Equatable {
     var message: String
     /// No response at all (offline, or the API unreachable).
     var unreachable = false
@@ -121,10 +121,11 @@ actor APIClient {
             guard let verse = try? decoder.decode(Verse.self, from: data) else { return .notFound }
             await cache.put(url, data)
             return .found(verse)
-        case 400..<500:
+        case 400, 404, 422:
             return .notFound
         default:
-            // A 5xx (the API waking up, say) says nothing about the reference.
+            // A 5xx (the API waking up, say) or a 429 (too many requests)
+            // says nothing about the reference.
             return await cachedVerse(url)
         }
     }
@@ -233,8 +234,8 @@ actor APIClient {
         do {
             (data, response) = try await session.data(from: url)
         } catch {
+            if error is CancellationError || (error as? URLError)?.code == .cancelled { throw CancellationError() }
             if let cached = await cache.get(url) { return cached }
-            if (error as? URLError)?.code == .cancelled { throw CancellationError() }
             throw APIError(
                 message: isOnline()
                     ? "Couldn’t reach the search service. Check your connection and try again."

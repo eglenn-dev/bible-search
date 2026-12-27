@@ -138,7 +138,7 @@ struct VerseQuoteList: View {
 
     private func quote(_ v: VerseExtreme) -> some View {
         Text("“\(v.text)”")
-            .font(.reading(17))
+            .readingFont(17)
             .foregroundStyle(.primary.opacity(0.9))
             .fixedSize(horizontal: false, vertical: true)
     }

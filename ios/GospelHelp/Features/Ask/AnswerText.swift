@@ -6,12 +6,22 @@ struct AnswerText: View {
     var segments: [AskSegment]
     var citations: [Int: Passage]
     var running = false
-    var size: CGFloat = 18
+    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 18
     var onCite: (Int, Passage) -> Void
+
+    init(
+        segments: [AskSegment], citations: [Int: Passage], running: Bool = false,
+        onCite: @escaping (Int, Passage) -> Void
+    ) {
+        self.segments = segments
+        self.citations = citations
+        self.running = running
+        self.onCite = onCite
+    }
 
     var body: some View {
         Text(attributed)
-            .font(.reading(size))
+            .font(.system(size: size, design: .serif).leading(.loose))
             .lineSpacing(5)
             .textSelection(.enabled)
             .fixedSize(horizontal: false, vertical: true)

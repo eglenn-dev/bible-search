@@ -334,8 +334,11 @@ enum ShareCodec {
             if let t = items.first(where: { $0.name == collectionKey })?.value, !t.isEmpty { return .collection(t) }
             if let t = items.first(where: { $0.name == answerKey })?.value, !t.isEmpty { return .answer(t) }
         }
-        if let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-            .queryItems?.first(where: { $0.name == "q" })?.value,
+        var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        // The web writes spaces in its URLs as "+", which URLComponents keeps.
+        let query = components?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%20")
+        components?.percentEncodedQuery = query
+        if let q = components?.queryItems?.first(where: { $0.name == "q" })?.value,
            !q.trimmingCharacters(in: .whitespaces).isEmpty {
             return .search(q)
         }

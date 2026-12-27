@@ -38,7 +38,7 @@ struct PassageDetail: View {
                             }
                         } else {
                             Text(passage.text)
-                                .font(.reading(19))
+                                .readingFont(19)
                                 .lineSpacing(5)
                                 .textSelection(.enabled)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -60,7 +60,7 @@ struct PassageDetail: View {
                             .buttonStyle(.bordered)
                             .buttonBorderShape(.capsule)
                             .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
+                            .multilineTextAlignment(.leading)
                             .padding(.top, 4)
                         }
                     }
@@ -89,48 +89,19 @@ struct PassageDetail: View {
         } label: {
             Label(expanded ? "Hide context" : passage.contextLabel,
                   systemImage: expanded ? "chevron.up" : "chevron.down")
-                .fixedSize()
         }
         Button(action: moreLike) {
-            Label("More like this", systemImage: "sparkles").fixedSize()
+            Label("More like this", systemImage: "sparkles")
         }
     }
 
     private var actions: some View {
         let saved = bookmarks.isSaved(passage)
         return GlassEffectContainer(spacing: 10) {
-            HStack(spacing: 10) {
-                if !passage.isExcerpt {
-                    Button {
-                        router.toggleSaved(passage, in: bookmarks)
-                    } label: {
-                        Label(saved ? "Saved" : "Save", systemImage: saved ? "bookmark.fill" : "bookmark")
-                            .contentTransition(.symbolEffect(.replace))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .tint(saved ? .brand : .primary)
-                }
-
-                ShareLink(item: passage.sourceURL ?? URL(string: AppConfig.webBase)!,
-                          subject: Text(passage.heading),
-                          message: Text(passage.shareText)) {
-                    Label("Share", systemImage: "square.and.arrow.up")
-                        .frame(maxWidth: .infinity)
-                }
-                .tint(.primary)
-
-                if let url = passage.sourceURL {
-                    Button {
-                        openURL(url)
-                    } label: {
-                        Label("Read", systemImage: "arrow.up.right")
-                            .labelStyle(TrailingIconLabelStyle())
-                            .foregroundStyle(Color.onBrand)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(.brand)
-                }
+            // Icons alone when the words don't fit (a narrow pane, large text).
+            ViewThatFits(in: .horizontal) {
+                actionButtons(saved: saved, words: true)
+                actionButtons(saved: saved, words: false).labelStyle(.iconOnly)
             }
             .buttonStyle(.glass)
             .controlSize(.large)
@@ -138,6 +109,46 @@ struct PassageDetail: View {
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
+    }
+
+    private func actionButtons(saved: Bool, words: Bool) -> some View {
+        HStack(spacing: 10) {
+            if !passage.isExcerpt {
+                Button {
+                    router.toggleSaved(passage, in: bookmarks)
+                } label: {
+                    Label(saved ? "Saved" : "Save", systemImage: saved ? "bookmark.fill" : "bookmark")
+                        .contentTransition(.symbolEffect(.replace))
+                        .fixedSize()
+                        .frame(maxWidth: .infinity)
+                }
+                .tint(saved ? .brand : .primary)
+            }
+
+            ShareLink(item: passage.sourceURL ?? URL(string: AppConfig.webBase)!,
+                      subject: Text(passage.heading),
+                      message: Text(passage.shareText)) {
+                Label("Share", systemImage: "square.and.arrow.up")
+                    .fixedSize()
+                    .frame(maxWidth: .infinity)
+            }
+            .tint(.primary)
+
+            if let url = passage.sourceURL {
+                Button {
+                    openURL(url)
+                } label: {
+                    Label("Read", systemImage: "arrow.up.right")
+                        .labelStyle(TrailingIconLabelStyle(showsTitle: words))
+                        .foregroundStyle(Color.onBrand)
+                        .fixedSize()
+                        .frame(maxWidth: .infinity)
+                }
+                .accessibilityLabel("Read")
+                .buttonStyle(.glassProminent)
+                .tint(.brand)
+            }
+        }
     }
 
     private func moreLike() {
@@ -148,9 +159,11 @@ struct PassageDetail: View {
 }
 
 struct TrailingIconLabelStyle: LabelStyle {
+    var showsTitle = true
+
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 6) {
-            configuration.title
+            if showsTitle { configuration.title }
             configuration.icon
         }
     }
@@ -165,6 +178,8 @@ struct PassageContextView: View {
 
     @State private var context: PassageContext?
     @State private var failed = false
+    /// Bumped by "Try again".
+    @State private var attempt = 0
 
     var body: some View {
         let passages = context?.passages ?? [
@@ -178,7 +193,7 @@ struct PassageContextView: View {
                         .fill(p.isTarget ? Color.brand : .clear)
                         .frame(width: 3)
                     Text("\(verseNumber(p))\(p.text)")
-                        .font(.reading(19))
+                        .readingFont(19)
                         .lineSpacing(5)
                         .foregroundStyle(p.isTarget ? .primary : .secondary)
                         .textSelection(.enabled)
@@ -195,16 +210,22 @@ struct PassageContextView: View {
                     .padding(.leading, 15)
             }
             if failed {
-                Text("Couldn’t load the surrounding text.")
-                    .font(.footnote)
-                    .foregroundStyle(Color.destructiveText)
-                    .padding(.leading, 15)
+                HStack(spacing: 10) {
+                    Text("Couldn’t load the surrounding text.").foregroundStyle(Color.destructiveText)
+                    Button("Try again") { attempt += 1 }.fontWeight(.semibold)
+                }
+                .font(.footnote)
+                .buttonStyle(.borderless)
+                .padding(.leading, 15)
             }
             if let note = context?.note {
                 Text(note).font(.footnote).foregroundStyle(.secondary).padding(.leading, 15)
             }
         }
-        .task(id: id) {
+        // Runs again when the view comes back (a tab switch), too.
+        .task(id: attempt) {
+            guard context == nil else { return }
+            failed = false
             do {
                 let loaded = try await APIClient.shared.context(id: id)
                 withAnimation(.smooth) { context = loaded }
@@ -212,6 +233,7 @@ struct PassageContextView: View {
                     try? await Task.sleep(for: .milliseconds(150))
                     scrollTo(target.id)
                 }
+            } catch is CancellationError {
             } catch {
                 failed = true
             }

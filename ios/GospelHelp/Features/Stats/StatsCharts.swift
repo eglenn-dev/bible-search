@@ -180,12 +180,14 @@ struct StatsBar: Identifiable {
 
 struct StatsBarList: View {
     var rows: [StatsBar]
+    /// How much larger than standard the system text size is.
+    @ScaledMetric(relativeTo: .footnote) private var textScale: CGFloat = 1
 
     private var maxValue: Double { max(rows.map(\.value).max() ?? 1, 1) }
 
     /// Room past the longest bar for its value label.
     private var valueWidth: CGFloat {
-        CGFloat(rows.map(\.valueText.count).max() ?? 4) * 8 + 8
+        CGFloat(rows.map(\.valueText.count).max() ?? 4) * 8 * textScale + 8
     }
 
     // Each label sits above its bar, like the career-span chart, so long
@@ -210,7 +212,7 @@ struct StatsBarList: View {
                                 .fixedSize()
                         }
                     }
-                    .frame(height: 14)
+                    .frame(height: 14 * textScale)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(row.label)
@@ -334,6 +336,7 @@ struct SparkRow: View {
     var points: [StatsPoint]
 
     @State private var selectedX: Int?
+    @ScaledMetric(relativeTo: .caption) private var valueWidth: CGFloat = 66
 
     private var peak: StatsPoint? { points.max { $0.y < $1.y } }
 
@@ -378,7 +381,7 @@ struct SparkRow: View {
             .font(.caption)
             .monospacedDigit()
             .foregroundStyle(selected == nil ? .secondary : Color.brand)
-            .frame(width: 66, alignment: .trailing)
+            .frame(width: valueWidth, alignment: .trailing)
         }
         .padding(.vertical, 8)
         .overlay(alignment: .bottom) { Divider().opacity(0.6) }
@@ -402,6 +405,7 @@ struct SparkRow: View {
 struct SpanChart: View {
     var rows: [SpeakerAgg]
     var domain: ClosedRange<Int>
+    @ScaledMetric(relativeTo: .subheadline) private var textScale: CGFloat = 1
 
     private var gridYears: [Int] {
         stride(from: (domain.lowerBound / 20 + 1) * 20, through: domain.upperBound, by: 20).map(\.self)
@@ -426,7 +430,9 @@ struct SpanChart: View {
             .accessibilityLabel(r.speaker)
             .accessibilityValue(String(r.first) + " to " + String(r.last) + ", \(r.span) years, \(r.talks) talks")
         }
-        .chartXScale(domain: domain, range: .plotDimension(startPadding: 4, endPadding: 52))
+        .chartXScale(domain: domain, range: .plotDimension(startPadding: 4, endPadding: 52 * textScale))
+        // Room for the first name under the years.
+        .chartYScale(range: .plotDimension(startPadding: 12 * textScale))
         .chartXAxis {
             AxisMarks(position: .top, values: gridYears) { value in
                 AxisGridLine()
@@ -444,7 +450,7 @@ struct SpanChart: View {
                 }
             }
         }
-        .frame(height: CGFloat(rows.count) * 30 + 24)
+        .frame(height: (CGFloat(rows.count) * 30 + 36) * textScale)
     }
 }
 

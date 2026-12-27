@@ -109,6 +109,7 @@ import Testing
         await model.loadMore()
         #expect(model.loading)
         model.sources = [.bible]
+        model.resultCount = 50
         let filtered = Task { await model.filtersChanged() }
         #expect(await eventually { stub.requests.count == 3 })
         #expect(model.loading)
@@ -116,6 +117,29 @@ import Testing
         await filtered.value
         #expect(model.results.first?.reference == "hope 0")
         #expect(stub.requests.last?.query()?.contains("sources=bible") == true)
+        #expect(stub.requests.last?.query()?.contains("k=50") == true)
+    }
+
+    @Test func closingSimilarKeepsASearchOnItsWay() async {
+        let stub = StubServer()
+        stub.handle { request in
+            let query = request.query("query")
+            var body = results(for: query ?? "similar", k: 20)
+            if query == nil { body["seed"] = (results(for: "seed", k: 1)["results"] as! [Any])[0] }
+            return .json(body, delay: query == "hope" ? 0.3 : 0)
+        }
+        let model = SearchModel(api: stub.client())
+        model.query = "faith"
+        await model.submit()
+        await model.showSimilar(passage)
+        model.query = "hope"
+        let hope = Task { await model.submit() }
+        #expect(await eventually { model.loading })
+        await model.leaveSimilarAndReturn()
+        #expect(model.similarSeed == nil)
+        #expect(model.loading)
+        await hope.value
+        #expect(model.results.first?.reference == "hope 0")
     }
 
     @Test func closingSimilarWhileItLoadsKeepsTheSpinner() async {

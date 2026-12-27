@@ -187,10 +187,11 @@ final class SearchModel {
 
     /// Sources or filters changed: re-run what's on screen.
     func filtersChanged() async {
-        // A search still on its way takes the new filters with it.
+        // A search still on its way takes the new settings with it.
         if var next = pendingParams {
             next.sources = sources
             next.filters = filters
+            next.count = resultCount
             await run(next, spinner: true, endingSimilar: true, showErrorInField: false, scroll: true)
             return
         }
@@ -243,7 +244,10 @@ final class SearchModel {
         guard similarSeed != nil else { return }
         leaveSimilar()
         error = nil
-        if activeSearch == nil {
+        if pendingParams != nil {
+            // A new search is already on its way: wait for it.
+            results = []
+        } else if activeSearch == nil {
             goHome()
         } else {
             await rerun(count: resultCount, scroll: true)

@@ -92,6 +92,66 @@ import Testing
         #expect(stub.requests.count == 1)
     }
 
+    @Test func changingFiltersKeepsTheSearchOnItsWay() async {
+        let stub = StubServer()
+        stub.handle { request in
+            let query = request.query("query") ?? ""
+            return .json(results(for: query, k: 20), delay: query == "hope" ? 0.3 : 0)
+        }
+        let model = SearchModel(api: stub.client())
+        model.query = "faith"
+        await model.submit()
+        model.query = "hope"
+        let hope = Task { await model.submit() }
+        #expect(await eventually { model.loading })
+
+        // More of the old results can't overtake it, and new filters apply to it.
+        await model.loadMore()
+        #expect(model.loading)
+        model.sources = [.bible]
+        let filtered = Task { await model.filtersChanged() }
+        #expect(await eventually { stub.requests.count == 3 })
+        #expect(model.loading)
+        await hope.value
+        await filtered.value
+        #expect(model.results.first?.reference == "hope 0")
+        #expect(stub.requests.last?.query()?.contains("sources=bible") == true)
+    }
+
+    @Test func closingSimilarWhileItLoadsKeepsTheSpinner() async {
+        let stub = StubServer()
+        stub.handle { request in
+            var body = results(for: request.query("query") ?? "similar", k: 20)
+            body["seed"] = (results(for: "seed", k: 1)["results"] as! [Any])[0]
+            return .json(body, delay: 0.3)
+        }
+        let model = SearchModel(api: stub.client())
+        model.query = "faith"
+        await model.submit()
+        let similar = Task { await model.showSimilar(passage) }
+        #expect(await eventually { model.similarSeed != nil })
+        let back = Task { await model.leaveSimilarAndReturn() }
+        #expect(await eventually { model.similarSeed == nil })
+        #expect(await eventually { stub.requests.count == 3 })
+        // Not "No results for faith".
+        #expect(model.loading)
+        await similar.value
+        await back.value
+        #expect(model.results.first?.reference == "faith 0")
+    }
+
+    @Test func returnDuringAReferenceCheckWaitsForTheAnswer() async {
+        let stub = StubServer()
+        stub.handle { _ in StubReply(status: 404, delay: 0.3) }
+        let model = SearchModel(api: stub.client())
+        model.queryType = .scripture
+        model.reference = "Alma 99:99"
+        #expect(await eventually { stub.requests.count == 1 })
+        await model.submit()
+        #expect(model.referenceCheck == .notFound)
+        #expect(!model.hasSearched)
+    }
+
     @Test func typingClearsTheFieldsError() async {
         let model = SearchModel(api: server().client())
         await model.submit()
@@ -108,6 +168,16 @@ import Testing
         #expect(await stub.client().verse(reference: "Alma 32:21") == .unavailable)
         stub.handle { _ in StubReply(status: 404) }
         #expect(await stub.client().verse(reference: "Alma 99:99") == .notFound)
+    }
+
+    @Test func hugeStatsNumbersAreSkipped() throws {
+        struct Row: Decodable {
+            enum CodingKeys: CodingKey { case n }
+            var n: Int?
+            init(from decoder: Decoder) throws { n = try decoder.container(keyedBy: CodingKeys.self).int(.n) }
+        }
+        #expect(try JSONDecoder().decode(Row.self, from: Data(#"{"n":1e300}"#.utf8)).n == nil)
+        #expect(try JSONDecoder().decode(Row.self, from: Data(#"{"n":2.6}"#.utf8)).n == 3)
     }
 
     @Test func webSearchLinksDecodePlusAsSpace() {

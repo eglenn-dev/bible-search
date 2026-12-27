@@ -178,6 +178,8 @@ struct PassageContextView: View {
 
     @State private var context: PassageContext?
     @State private var failed = false
+    /// How much larger than standard the system text size is.
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
     /// Bumped by "Try again".
     @State private var attempt = 0
 
@@ -247,8 +249,8 @@ struct PassageContextView: View {
     private func verseNumber(_ p: ContextPassage) -> Text {
         guard passage.source.isScripture, let verse = p.metadata["verse"]?.int else { return Text("") }
         return Text("\(verse) ")
-            .font(.system(size: 12, weight: .semibold).monospacedDigit())
-            .baselineOffset(7)
+            .font(.system(size: 12 * textScale, weight: .semibold).monospacedDigit())
+            .baselineOffset(7 * textScale)
             .foregroundStyle(.secondary)
     }
 }

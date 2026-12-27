@@ -335,6 +335,7 @@ struct SparkRow: View {
     var term: String
     var points: [StatsPoint]
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selectedX: Int?
     @ScaledMetric(relativeTo: .caption) private var valueWidth: CGFloat = 66
 
@@ -347,41 +348,51 @@ struct SparkRow: View {
 
     var body: some View {
         let shown = selected ?? peak
-        HStack(spacing: 12) {
+        // The largest text sizes need the whole width for the word.
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             Text(term)
                 .font(.display(.body, weight: .regular))
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
-                .frame(width: 112, alignment: .leading)
-            Chart {
-                ForEach(points) { p in
-                    AreaMark(x: .value("Year", p.x), y: .value("Per million", p.y))
-                        .foregroundStyle(Color.brand.opacity(0.12))
-                    LineMark(x: .value("Year", p.x), y: .value("Per million", p.y))
-                        .foregroundStyle(Color.brand)
-                        .lineStyle(StrokeStyle(lineWidth: 1.6, lineJoin: .round))
+                .frame(width: stacked ? nil : 112, alignment: .leading)
+            HStack(spacing: 12) {
+                Chart {
+                    ForEach(points) { p in
+                        AreaMark(x: .value("Year", p.x), y: .value("Per million", p.y))
+                            .foregroundStyle(Color.brand.opacity(0.12))
+                        LineMark(x: .value("Year", p.x), y: .value("Per million", p.y))
+                            .foregroundStyle(Color.brand)
+                            .lineStyle(StrokeStyle(lineWidth: 1.6, lineJoin: .round))
+                    }
+                    if let s = selected {
+                        RuleMark(x: .value("Year", s.x))
+                            .foregroundStyle(.secondary)
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 2]))
+                    }
                 }
-                if let s = selected {
-                    RuleMark(x: .value("Year", s.x))
-                        .foregroundStyle(.secondary)
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 2]))
+                .chartXAxis(.hidden)
+                .chartYAxis(.hidden)
+                .chartLegend(.hidden)
+                .chartXScale(domain: (points.first?.x ?? 0)...(points.last?.x ?? 1))
+                .chartYScale(domain: 0...max(peak?.y ?? 1, 0.0001))
+                .chartXSelection(value: $selectedX)
+                .frame(height: 36)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(selected == nil ? "peak \(shown.map { String($0.x) } ?? "–")" : (shown.map { String($0.x) } ?? "–"))
+                    Text("\(shown.map { trim($0.y) } ?? "–")/M")
                 }
+                .font(.caption)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .foregroundStyle(selected == nil ? .secondary : Color.brand)
+                // Capped so the largest text sizes leave room for the line.
+                .frame(width: min(valueWidth, 110), alignment: .trailing)
             }
-            .chartXAxis(.hidden)
-            .chartYAxis(.hidden)
-            .chartLegend(.hidden)
-            .chartXScale(domain: (points.first?.x ?? 0)...(points.last?.x ?? 1))
-            .chartYScale(domain: 0...max(peak?.y ?? 1, 0.0001))
-            .chartXSelection(value: $selectedX)
-            .frame(height: 36)
-            VStack(alignment: .trailing, spacing: 0) {
-                Text(selected == nil ? "peak \(shown.map { String($0.x) } ?? "–")" : (shown.map { String($0.x) } ?? "–"))
-                Text("\(shown.map { trim($0.y) } ?? "–")/M")
-            }
-            .font(.caption)
-            .monospacedDigit()
-            .foregroundStyle(selected == nil ? .secondary : Color.brand)
-            .frame(width: valueWidth, alignment: .trailing)
         }
         .padding(.vertical, 8)
         .overlay(alignment: .bottom) { Divider().opacity(0.6) }

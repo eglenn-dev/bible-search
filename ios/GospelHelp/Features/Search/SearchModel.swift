@@ -159,6 +159,7 @@ final class SearchModel {
         leaveSimilar()
         request += 1
         loading = false
+        pendingParams = nil
         results = []
         hasSearched = false
         activeSearch = nil
@@ -186,6 +187,13 @@ final class SearchModel {
 
     /// Sources or filters changed: re-run what's on screen.
     func filtersChanged() async {
+        // A search still on its way takes the new filters with it.
+        if var next = pendingParams {
+            next.sources = sources
+            next.filters = filters
+            await run(next, spinner: true, endingSimilar: true, showErrorInField: false, scroll: true)
+            return
+        }
         guard hasSearched, similarSeed != nil || activeSearch != nil || !currentQuery.isEmpty else { return }
         await rerun(count: resultCount, scroll: true)
     }
@@ -194,7 +202,8 @@ final class SearchModel {
     /// sticks once it has loaded, so a failure leaves the button there to
     /// try again.
     func loadMore() async {
-        guard let i = resultCounts.firstIndex(of: resultCount), i + 1 < resultCounts.count, !loadingMore else { return }
+        guard let i = resultCounts.firstIndex(of: resultCount), i + 1 < resultCounts.count,
+              !loadingMore, !loading else { return }
         let next = resultCounts[i + 1]
         loadingMore = true
         defer { loadingMore = false }
@@ -233,6 +242,7 @@ final class SearchModel {
     func leaveSimilarAndReturn() async {
         guard similarSeed != nil else { return }
         leaveSimilar()
+        error = nil
         if activeSearch == nil {
             goHome()
         } else {
@@ -250,7 +260,7 @@ final class SearchModel {
     private func begin(spinner: Bool) -> Int {
         request += 1
         loading = spinner
-        if !spinner { pendingParams = nil }
+        pendingParams = nil
         return request
     }
 
@@ -268,11 +278,12 @@ final class SearchModel {
         if scroll { scrollGeneration += 1 }
     }
 
-    /// True when its results landed.
+    /// True when its results landed. Spins only when there's nothing to keep
+    /// showing meanwhile.
     @discardableResult
     private func rerun(count: Int, scroll: Bool) async -> Bool {
         if let seed = similarSeed, let id = seed.apiID {
-            let mine = begin(spinner: false)
+            let mine = begin(spinner: results.isEmpty)
             defer { end(mine) }
             do {
                 let response = try await api.similar(id: id, count: count, sources: sources, filters: filters)
@@ -290,7 +301,7 @@ final class SearchModel {
             next.queryType = activeSearch.queryType
             next.query = activeSearch.query
         }
-        return await run(next, spinner: false, endingSimilar: false, showErrorInField: false, scroll: scroll)
+        return await run(next, spinner: results.isEmpty, endingSimilar: false, showErrorInField: false, scroll: scroll)
     }
 
     /// True when its results landed.
@@ -343,8 +354,8 @@ final class SearchModel {
 
     private func checkReference(_ ref: String) async {
         let result = await api.verse(reference: ref)
-        // Typed on since: that text gets its own check.
-        guard ref == trimmedReference, referenceCheck == .checking else { return }
+        // Typed on since, or overtaken by Return: that gets its own check.
+        guard !Task.isCancelled, ref == trimmedReference, referenceCheck == .checking else { return }
         switch result {
         case .found(let verse):
             referenceCheck = .found(verse)

@@ -142,6 +142,29 @@ import Testing
         #expect(model.results.first?.reference == "hope 0")
     }
 
+    @Test func aFailedSearchWithNothingElseToShowSaysSo() async {
+        let stub = StubServer()
+        stub.handle { request in
+            let query = request.query("query")
+            if query == "hope" { return StubReply(status: 500, delay: 0.3) }
+            var body = results(for: query ?? "similar", k: 20)
+            if query == nil { body["seed"] = (results(for: "seed", k: 1)["results"] as! [Any])[0] }
+            return .json(body)
+        }
+        let model = SearchModel(api: stub.client())
+        model.query = "faith"
+        await model.submit()
+        await model.showSimilar(passage)
+        model.query = "hope"
+        let hope = Task { await model.submit() }
+        #expect(await eventually { model.loading })
+        await model.leaveSimilarAndReturn()
+        await hope.value
+        // Not "No results for faith".
+        #expect(model.results.isEmpty)
+        #expect(model.error != nil)
+    }
+
     @Test func closingSimilarWhileItLoadsKeepsTheSpinner() async {
         let stub = StubServer()
         stub.handle { request in

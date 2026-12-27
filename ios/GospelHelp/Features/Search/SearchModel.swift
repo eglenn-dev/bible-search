@@ -328,7 +328,8 @@ final class SearchModel {
             return false
         } catch {
             guard mine == request else { return false }
-            if showErrorInField {
+            // Under the field only while the page has something true to show.
+            if showErrorInField, !hasSearched || !results.isEmpty {
                 fieldError = error.localizedDescription
             } else {
                 self.error = error.localizedDescription

@@ -30,7 +30,7 @@ struct AskTab: View {
                     withAnimation(.smooth) { proxy.scrollTo("top", anchor: .top) }
                 }
             }
-            .background { AppWash() }
+            .background(Color.pageBackground)
             .navigationTitle("Ask")
             .navigationSubtitle("Answers from the library, with every source cited")
             .toolbar {

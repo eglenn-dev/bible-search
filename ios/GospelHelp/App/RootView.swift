@@ -51,7 +51,7 @@ struct RootView: View {
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
-        .background { AppWash() }
+        .background(Color.pageBackground)
         // The window's whole size: landscape safe areas count as room too.
         .onGeometryChange(for: CGSize.self) { proxy in
             CGSize(width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
@@ -59,7 +59,6 @@ struct RootView: View {
         } action: { size = $0 }
         .animation(.smooth(duration: 0.35), value: split)
         .environment(\.splitView, split)
-        .environment(\.washSize, size)
         .background { WindowSceneReader { scene = $0 } }
         .onChange(of: router.toast) { _, toast in
             toasts.show(toast, in: scene) { router.dismissToast() }

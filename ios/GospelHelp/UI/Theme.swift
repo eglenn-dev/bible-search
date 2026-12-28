@@ -10,12 +10,13 @@ extension Color {
 
     static let cardFill = Color(light: .init(white: 1, alpha: 0.86), dark: .init(red: 38 / 255, green: 40 / 255, blue: 43 / 255, alpha: 0.86))
     static let cardStroke = Color(light: .init(red: 224 / 255, green: 226 / 255, blue: 226 / 255, alpha: 0.75), dark: .init(white: 1, alpha: 0.1))
-    static let washA = Color(light: .init(red: 21 / 255, green: 116 / 255, blue: 147 / 255, alpha: 0.17), dark: .init(red: 73 / 255, green: 184 / 255, blue: 220 / 255, alpha: 0.16))
-    static let washB = Color(light: .init(red: 125 / 255, green: 227 / 255, blue: 244 / 255, alpha: 0.26), dark: .init(red: 21 / 255, green: 116 / 255, blue: 147 / 255, alpha: 0.2))
     /// Text and icons on a brand-filled button: white on the dark teal,
     /// ink on the light teal of dark mode (as the web's --primary-foreground).
     static let onBrand = Color(light: .white, dark: .init(red: 23 / 255, green: 24 / 255, blue: 26 / 255, alpha: 1))
+    /// The flat background behind every screen, as the web's --background.
     static let pageBackground = Color(light: .white, dark: .init(red: 23 / 255, green: 24 / 255, blue: 26 / 255, alpha: 1))
+    /// Settings rows: the system's fill is nearly the page's own colour.
+    static let formRow = Color(light: .init(red: 243 / 255, green: 245 / 255, blue: 245 / 255, alpha: 1), dark: .init(red: 38 / 255, green: 40 / 255, blue: 43 / 255, alpha: 1))
     static let destructiveText = Color(light: .init(red: 176 / 255, green: 5 / 255, blue: 4 / 255, alpha: 1), dark: .init(red: 252 / 255, green: 116 / 255, blue: 115 / 255, alpha: 1))
 
     init(light: UIColor, dark: UIColor) {
@@ -44,42 +45,6 @@ extension View {
 extension Font {
     static func display(_ style: Font.TextStyle, weight: Font.Weight = .semibold) -> Font {
         .system(style, design: .serif, weight: weight)
-    }
-}
-
-extension EnvironmentValues {
-    /// The window's size, for `AppWash` to line up with. Nil in a sheet,
-    /// which has a wash of its own.
-    @Entry var washSize: CGSize?
-}
-
-/// The soft teal wash behind every screen, so the glass has colour to pick up.
-/// Each screen draws its part of one window-sized wash, so there's no seam
-/// between the list and the reading pane beside it.
-struct AppWash: View {
-    @Environment(\.washSize) private var windowSize
-
-    var body: some View {
-        Color.pageBackground
-            .overlay {
-                GeometryReader { proxy in
-                    let frame = proxy.frame(in: .global)
-                    let size = windowSize ?? proxy.size
-                    gradients
-                        .frame(width: size.width, height: size.height)
-                        .offset(x: windowSize == nil ? 0 : -frame.minX, y: windowSize == nil ? 0 : -frame.minY)
-                }
-            }
-            .clipped()
-            .ignoresSafeArea()
-    }
-
-    private var gradients: some View {
-        ZStack {
-            RadialGradient(colors: [.washB, .clear], center: .topLeading, startRadius: 0, endRadius: 520)
-            RadialGradient(colors: [.washA, .clear], center: .topTrailing, startRadius: 0, endRadius: 600)
-            RadialGradient(colors: [.washA.opacity(0.6), .clear], center: .bottomLeading, startRadius: 0, endRadius: 700)
-        }
     }
 }
 

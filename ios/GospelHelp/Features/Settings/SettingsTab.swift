@@ -47,6 +47,7 @@ struct SettingsTab: View {
                         }
                     }
                 }
+                .listRowBackground(Color.formRow)
 
                 if bookmarks.count > 0 || !recents.items.isEmpty {
                     Section {
@@ -79,6 +80,7 @@ struct SettingsTab: View {
                     } footer: {
                         Text("Saved passages and recent searches are kept on this device only; there are no accounts.")
                     }
+                    .listRowBackground(Color.formRow)
                 }
 
                 Section {
@@ -96,7 +98,7 @@ struct SettingsTab: View {
             .scrollContentBackground(.hidden)
             .frame(maxWidth: formWidth)
             .frame(maxWidth: .infinity)
-            .background { AppWash() }
+            .background(Color.pageBackground)
             .navigationTitle("Settings")
         }
     }
@@ -157,11 +159,13 @@ struct MCPView: View {
                     .accessibilityLabel("Copy server URL")
                 }
             }
+            .listRowBackground(Color.formRow)
             Section("Add to Claude") {
                 Label("Open Settings › Connectors", systemImage: "1.circle")
                 Label("Choose Add custom connector", systemImage: "2.circle")
                 Label("Paste the URL above and connect", systemImage: "3.circle")
             }
+            .listRowBackground(Color.formRow)
             Section {
                 Text(config)
                     .font(.footnote.monospaced())
@@ -171,6 +175,7 @@ struct MCPView: View {
             } footer: {
                 Text("Any client that supports remote MCP (Streamable HTTP).")
             }
+            .listRowBackground(Color.formRow)
             Section("Available tools") {
                 FlowLayout(spacing: 6) {
                     ForEach(tools, id: \.self) { tool in
@@ -183,14 +188,16 @@ struct MCPView: View {
                 }
                 .padding(.vertical, 4)
             }
+            .listRowBackground(Color.formRow)
             Section {
                 Link("About MCP", destination: URL(string: "https://modelcontextprotocol.io")!)
             }
+            .listRowBackground(Color.formRow)
         }
         .scrollContentBackground(.hidden)
         .frame(maxWidth: formWidth)
         .frame(maxWidth: .infinity)
-        .background { AppWash() }
+        .background(Color.pageBackground)
         .navigationTitle("Use with AI agents")
         .navigationBarTitleDisplayMode(.inline)
     }

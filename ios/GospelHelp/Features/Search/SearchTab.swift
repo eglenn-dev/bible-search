@@ -45,7 +45,7 @@ struct SearchTab: View {
                     withAnimation(.smooth) { proxy.scrollTo("top", anchor: .top) }
                 }
             }
-            .background { AppWash() }
+            .background(Color.pageBackground)
             .safeAreaBar(edge: .top) {
                 SearchHeader(filtersOpen: $filtersOpen)
                     .frame(maxWidth: readingWidth)

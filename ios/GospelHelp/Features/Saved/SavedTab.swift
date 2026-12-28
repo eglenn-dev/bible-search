@@ -26,7 +26,7 @@ struct SavedTab: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .background { AppWash() }
+            .background(Color.pageBackground)
             .navigationTitle("Saved")
             .navigationSubtitle(
                 store.count == 0 ? "Kept on this device"

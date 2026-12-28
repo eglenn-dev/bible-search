@@ -94,7 +94,7 @@ struct SharedCollectionView: View {
             .frame(maxWidth: readingWidth)
             .frame(maxWidth: .infinity)
         }
-        .background { AppWash() }
+        .background(Color.pageBackground)
         .navigationTitle("Shared collection")
         .toolbar {
             CloseButton()
@@ -185,7 +185,7 @@ struct SharedAnswerView: View {
             .frame(maxWidth: readingWidth)
             .frame(maxWidth: .infinity)
         }
-        .background { AppWash() }
+        .background(Color.pageBackground)
         .navigationTitle("Shared answer")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { CloseButton() }

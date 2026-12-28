@@ -34,7 +34,7 @@ struct StatsView: View {
                 StatsPage(payload: payload) { await load() }
             }
         }
-        .background { AppWash() }
+        .background(Color.pageBackground)
         .navigationTitle("By the numbers")
         .navigationBarTitleDisplayMode(.inline)
         .task {

@@ -201,6 +201,14 @@ export default function SettingsTab({
                     &copy; {new Date().getFullYear()} Gospel Help
                     <br />
                     Not affiliated with any religious organization.
+                    <br />
+                    <Link to="/privacy" className="text-primary underline">
+                        Privacy Policy
+                    </Link>{" "}
+                    ·{" "}
+                    <Link to="/support" className="text-primary underline">
+                        Support
+                    </Link>
                 </p>
             </div>
         </div>

@@ -9,6 +9,8 @@ struct GospelHelpApp: App {
     @State private var backend = BackendMonitor()
     @State private var speakers = SpeakerStore()
 
+    init() { AskConsent.resetIfNeeded() }
+
     var body: some Scene {
         WindowGroup {
             WindowRoot()

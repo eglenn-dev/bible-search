@@ -15,10 +15,10 @@ class ScreenshotTestCase: XCTestCase {
 
     /// Launches as a fresh install and waits for the search field.
     @MainActor
-    func launch() -> XCUIApplication {
+    func launch(theme: String? = nil) -> XCUIApplication {
         XCUIDevice.shared.orientation = orientation
         let app = XCUIApplication()
-        app.launchArguments = ["-GHResetState", "-gs-theme", env["GH_THEME"] ?? "light"]
+        app.launchArguments = ["-GHResetState", "-gs-theme", theme ?? env["GH_THEME"] ?? "light"]
         if let size = env["GH_TEXT_SIZE"], !size.isEmpty {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]
         }

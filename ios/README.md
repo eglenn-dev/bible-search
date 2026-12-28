@@ -45,6 +45,10 @@ xcodebuild -project GospelHelp.xcodeproj -scheme GospelHelpTour \
 xcrun xcresulttool export attachments --path build/tour.xcresult --output-path build/shots
 ```
 
+## App Store
+
+[`AppStore/SUBMIT.md`](AppStore/SUBMIT.md) walks through a submission; the listing text and screenshots are beside it. If what the API logs changes, change `GospelHelp/PrivacyInfo.xcprivacy`, the App Privacy answers and the web app's `/privacy` page together.
+
 ## How it maps to the web app
 
 | Web (`client/src`) | iOS (`ios/GospelHelp`) |
@@ -75,4 +79,5 @@ Text follows the system's text size everywhere, scripture included.
 - **Saved passages** live in Application Support (`bookmarks.json`), whole, so Saved opens offline. Identity matches the web: the API id, else the web's older `source:url:hash(text)` key.
 - **Offline:** GET responses (searches, context, speakers, stats) are also written to a disk cache and served when a request fails, like the web's service worker. Saving a passage prefetches its context.
 - **Share links** are byte-compatible with the web (`https://gospel.help/#saved=v1.…` and `#ask=v1.…`): links made in the app open on the web, and the app opens web links passed to it as `gospelhelp://open#saved=…` (or a `gospel.help` link once universal links are set up). Decoding treats links as untrusted, with the same caps and host allow-list as the web.
+- **Ask** needs permission first (`AskConsent.swift`): the tab explains that questions go to Anthropic, and nothing is sent until it's allowed. Settings turns it off again. App Review requires this (guideline 5.1.2(i)).
 - **Ask** posts to `/ask` with `Origin: https://gospel.help`, since the API only serves Ask to Gospel Help origins. Per-IP quotas and the daily budget apply to the app as to any caller.

@@ -5,6 +5,7 @@ struct AskTab: View {
     @Environment(AppRouter.self) private var router
     @Environment(NetworkMonitor.self) private var network
     @FocusState private var focused: Bool
+    @AppStorage(AskConsent.key) private var consented = false
 
     var body: some View {
         NavigationStack {
@@ -12,12 +13,16 @@ struct AskTab: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         Color.clear.frame(height: 0).id("top")
-                        QuestionBox(focused: $focused)
-                        notices
-                        if model.asked == nil {
-                            examples
+                        if !consented {
+                            AskConsentCard()
                         } else {
-                            AnswerSection()
+                            QuestionBox(focused: $focused)
+                            notices
+                            if model.asked == nil {
+                                examples
+                            } else {
+                                AnswerSection()
+                            }
                         }
                     }
                     .padding(.horizontal, 16)
@@ -41,8 +46,8 @@ struct AskTab: View {
                 }
             }
         }
-        .task(id: router.tab == .ask && network.isOnline) {
-            if router.tab == .ask && network.isOnline { await model.refreshStatus() }
+        .task(id: router.tab == .ask && network.isOnline && consented) {
+            if router.tab == .ask && network.isOnline && consented { await model.refreshStatus() }
         }
     }
 

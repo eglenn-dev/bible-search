@@ -25,6 +25,9 @@ enum AppConfig {
         (Bundle.main.object(forInfoDictionaryKey: "GHWebBaseURL") as? String) ?? "https://gospel.help"
     }
 
+    static var privacyURL: URL { URL(string: webBase + "/privacy")! }
+    static var supportURL: URL { URL(string: webBase + "/support")! }
+
     static var mcpURL: String { apiBase.appending(path: "mcp").absoluteString }
 
     /// UI tests launch with `-GHResetState` to start from a fresh install.

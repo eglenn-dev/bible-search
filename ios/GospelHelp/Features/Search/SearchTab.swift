@@ -52,7 +52,7 @@ struct SearchTab: View {
                     .frame(maxWidth: .infinity)
             }
             .navigationTitle("Gospel Help")
-            .navigationSubtitle(model.hasSearched ? "" : "135,000+ passages from the Gospel Library")
+            .navigationSubtitle(model.hasSearched ? "" : "135,000+ passages of scripture and talks")
             .navigationBarTitleDisplayMode(model.hasSearched ? .inline : .large)
             // A phone on its side needs the height for results.
             .toolbarVisibility(verticalSizeClass == .compact ? .hidden : .automatic, for: .navigationBar)

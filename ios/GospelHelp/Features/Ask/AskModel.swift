@@ -60,6 +60,8 @@ final class AskModel {
     }
 
     func ask(_ text: String) {
+        // The tab hides the question box until then; nothing leaves without it.
+        guard AskConsent.granted else { return }
         task?.cancel()
         generation += 1
         // Retrying, or tapping an example, leaves a half-typed question alone.

@@ -235,8 +235,18 @@ import Testing
 
 @Suite @MainActor struct AskDraftTests {
     @Test func stoppingPutsTheQuestionBackUnlessAnotherIsTyped() {
+        let before = AskConsent.granted
+        defer { UserDefaults.standard.set(before, forKey: AskConsent.key) }
         let model = AskModel()
         model.draft = "What is grace?"
+
+        // Without permission nothing is sent, and the draft is left alone.
+        UserDefaults.standard.set(false, forKey: AskConsent.key)
+        model.ask(model.question)
+        #expect(!model.running)
+        #expect(model.draft == "What is grace?")
+
+        UserDefaults.standard.set(true, forKey: AskConsent.key)
         model.ask(model.question)
         #expect(model.draft.isEmpty)
         model.stop()

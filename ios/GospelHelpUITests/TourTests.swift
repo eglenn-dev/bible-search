@@ -30,6 +30,8 @@ final class TourTests: ScreenshotTestCase {
 
         // Ask (optional: each run uses one real question).
         tab("Ask", in: app)
+        capture("ask-permission")
+        app.buttons["askConsentAllow"].tap()
         if env["GH_ASK"] == "1" {
             let ask = app.textViews["askField"].exists ? app.textViews["askField"] : app.textFields["askField"]
             XCTAssertTrue(ask.waitForExistence(timeout: 5))

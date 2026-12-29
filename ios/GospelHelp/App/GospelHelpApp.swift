@@ -32,6 +32,7 @@ struct WindowRoot: View {
     @State private var search = SearchModel()
     @State private var ask = AskModel()
     @AppStorage("gs-theme") private var appearance: Appearance = .system
+    @AppStorage(AskConsent.key) private var askConsented = false
 
     var body: some View {
         RootView()
@@ -41,6 +42,11 @@ struct WindowRoot: View {
             .tint(.brand)
             .preferredColorScheme(appearance.colorScheme)
             .onAppear { search.attach(recents: recents) }
+            // An answer in progress keeps sending passages to the AI, so
+            // withdrawing permission has to end it, in every window.
+            .onChange(of: askConsented) { _, allowed in
+                if !allowed, ask.running { ask.stop() }
+            }
             .onOpenURL { url in
                 router.incoming = ShareCodec.parse(url)
             }

@@ -1,5 +1,5 @@
 <div align="center">
-    <h1>Gospel Library Search</h1>
+    <h1>Gospel Help</h1>
     <p>A semantic search application for the <strong>Standard Works</strong> (Bible, Book of Mormon, Doctrine and Covenants, Pearl of Great Price), <strong>General Conference</strong> addresses, <strong>BYU Speeches</strong> devotionals and forums, and the <strong>General Handbook</strong>. Instead of keyword matching, it uses sentence embeddings and vector search to surface passages that are contextually and semantically related to your query.</p>
     <p>
         <img alt="Python" src="https://img.shields.io/badge/-Python-3776AB?style=flat-square&logo=python&logoColor=white" />
@@ -13,6 +13,7 @@
 ## Documentation
 
 Full docs live in [`docs/`](./docs/README.md):
+
 - [Architecture](./docs/architecture.md) — how it works (data model, embeddings, vector search, API, frontend, ingestion).
 - [API & Swagger](./docs/api.md) — OpenAPI spec, interactive Swagger UI (`/docs`), and mocking.
 - [MCP server](./docs/mcp.md) — the hosted `/mcp` connector for AI agents (auto-generated from the OpenAPI spec).
@@ -50,17 +51,17 @@ The Atlas Vector Search index (`vector_index_v2`) indexes `embedding_v2` (384-di
 - **ONNX runtime** (onnxruntime + `tokenizers`, no torch, no transformers): encodes the user's **query** to a normalized 384-dim vector with the active embedding version's model, `intfloat/e5-small-v2` (v2; it replaced `paraphrase-MiniLM-L3-v2` in October 2026, see [docs/embedding-migration.md](./docs/embedding-migration.md)). The corpora are embedded once, at ingest time. The image stays small enough for a 512 MB host.
 - **MongoDB Atlas Vector Search**: a `$vectorSearch` aggregation finds the nearest passages, optionally filtered by `source`, speaker and year.
 - **FastAPI** exposes:
-  - `GET /search?query=<text>&k=10&sources=bible,conference,handbook` — add `&speaker=<name>&year_from=2010&year_to=2020` to narrow conference / BYU results to one speaker and a span of years
-  - `GET /search/by-reference?reference=John%203:16&k=10&sources=...` — reuses a verse's stored embedding (same speaker/year params)
-  - `GET /speakers?q=<words>` — normalized speaker names (bylines differ across eras) with talk counts, year spans and the raw byline variants each covers
-  - `GET /search/similar?id=<result id>&k=10&sources=...` — "more like this" from any result (any source), skipping the rest of that talk/chapter
-  - `GET /passage/context?id=<result id>&before=2&after=2` — a passage with its surrounding verses or paragraphs, in reading order
-  - `GET /verse?reference=Alma%2032:21` — one passage's text + link by exact reference
-  - `GET /stats` — precomputed corpus analytics for the `/stats` page
-  - `POST /ask` — **Ask mode**: one question in, a cited answer streamed back as server-sent events (Claude Haiku 5.5 searching the corpora; per-IP quotas and a daily spend cap; not in the OpenAPI spec or MCP). See [docs/ask.md](./docs/ask.md)
-  - `GET /` — health check (also pings Atlas)
-  - `/docs` — Swagger UI; `/openapi.json` — OpenAPI spec
-  - `/mcp` — remote **MCP server** for AI agents (Streamable HTTP, tools auto-generated from the spec via FastMCP)
+    - `GET /search?query=<text>&k=10&sources=bible,conference,handbook` — add `&speaker=<name>&year_from=2010&year_to=2020` to narrow conference / BYU results to one speaker and a span of years
+    - `GET /search/by-reference?reference=John%203:16&k=10&sources=...` — reuses a verse's stored embedding (same speaker/year params)
+    - `GET /speakers?q=<words>` — normalized speaker names (bylines differ across eras) with talk counts, year spans and the raw byline variants each covers
+    - `GET /search/similar?id=<result id>&k=10&sources=...` — "more like this" from any result (any source), skipping the rest of that talk/chapter
+    - `GET /passage/context?id=<result id>&before=2&after=2` — a passage with its surrounding verses or paragraphs, in reading order
+    - `GET /verse?reference=Alma%2032:21` — one passage's text + link by exact reference
+    - `GET /stats` — precomputed corpus analytics for the `/stats` page
+    - `POST /ask` — **Ask mode**: one question in, a cited answer streamed back as server-sent events (Claude Haiku 5.5 searching the corpora; per-IP quotas and a daily spend cap; not in the OpenAPI spec or MCP). See [docs/ask.md](./docs/ask.md)
+    - `GET /` — health check (also pings Atlas)
+    - `/docs` — Swagger UI; `/openapi.json` — OpenAPI spec
+    - `/mcp` — remote **MCP server** for AI agents (Streamable HTTP, tools auto-generated from the spec via FastMCP)
 - Per-IP **rate limiting** via slowapi (`RATE_LIMIT`, default `100/minute`).
 
 ### MCP server
@@ -111,7 +112,7 @@ What it does, per source:
 
 - **Standard Works** (Bible + Book of Mormon, D&C, Pearl of Great Price) — the static seed corpora. Ingested **only when missing**, so a fresh database is fully repopulated while a normal refresh skips them.
 - **General Conference** & **BYU Speeches** — **incremental**. It re-fetches the listing pages (so newly published talks/speeches aren't hidden by the scrape cache) and ingests only what isn't already stored. Recent BYU speeches that were video-only when first scraped are re-fetched too, since their transcripts often appear weeks later.
-- **General Handbook** — **replaced in full** every run (the Church revises it a few times a year). Fetched fresh, then the old handbook is deleted and the new one inserted — the delete only happens *after* a successful fetch, so a network hiccup can't leave it wiped.
+- **General Handbook** — **replaced in full** every run (the Church revises it a few times a year). Fetched fresh, then the old handbook is deleted and the new one inserted — the delete only happens _after_ a successful fetch, so a network hiccup can't leave it wiped.
 
 It then ensures the Atlas vector index exists and matches `embeddings.index_definition()` in `api/embeddings.py` (updating it in place, which triggers an Atlas rebuild, if the definition changed) and prints a **before/after diff** plus a **summary of work done** (new talks/speeches, handbook chapters replaced, storage used). Useful flags: `--force-foundational` (re-ingest the Standard Works even if present), `--fresh-years N` (how many recent years of Conference listings and transcript-less BYU speeches to re-check, default 2), and `--skip-conference` / `--skip-byu` / `--skip-handbook`.
 
@@ -163,6 +164,7 @@ The image is API-only. It bakes in the query-side ONNX model and tokenizer for e
 The runtime uses **onnxruntime** (no torch), so the image is small. Peak RSS measured on macOS was ~320–330 MiB (October 2026, v2), including bursts of long concurrent queries. It fits a **512 MB free tier** (Render free, Fly.io, etc.) as well as **GCP Cloud Run** (scale-to-zero). The first request lazily loads the ONNX model (a few seconds).
 
 Required at runtime:
+
 - `MONGODB_URI` — the Atlas connection string.
 - Optional: `ANTHROPIC_API_KEY` (turns on Ask mode; its other settings are in [docs/ask.md](./docs/ask.md)), `CLIENT_IP_HEADERS` (default `cf-connecting-ip`), `RATE_LIMIT` (default `100/minute`), `ALLOWED_ORIGINS`, `PORT`, `EMBEDDING_VERSION` (default and only version: `v2`; see [docs/embedding-migration.md](./docs/embedding-migration.md)).
 

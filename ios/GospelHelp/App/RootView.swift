@@ -36,7 +36,7 @@ struct RootView: View {
         width >= 1100 || (wide && router.tab != .settings && (!short || router.openPassage != nil))
     }
     /// The tab bar is at the bottom: every iPhone, and narrow iPad windows.
-    private var bottomTabBar: Bool { UIDevice.current.userInterfaceIdiom == .phone || sizeClass == .compact }
+    private var bottomTabBar: Bool { tabsAtBottom(sizeClass) }
 
     var body: some View {
         @Bindable var router = router

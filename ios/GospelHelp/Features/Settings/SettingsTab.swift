@@ -105,7 +105,7 @@ struct SettingsTab: View {
             .frame(maxWidth: formWidth)
             .frame(maxWidth: .infinity)
             .background(Color.pageBackground)
-            .navigationTitle("Settings")
+            .tabTitle("Settings")
         }
     }
 

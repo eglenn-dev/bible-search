@@ -36,8 +36,7 @@ struct AskTab: View {
                 }
             }
             .background(Color.pageBackground)
-            .navigationTitle("Ask")
-            .navigationSubtitle("Answers from the library, with every source cited")
+            .tabTitle("Ask", subtitle: "Answers from the library, with every source cited")
             .toolbar {
                 if let answer = model.shareable {
                     ToolbarItem(placement: .primaryAction) {

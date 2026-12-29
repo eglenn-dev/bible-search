@@ -27,9 +27,8 @@ struct SavedTab: View {
                 }
             }
             .background(Color.pageBackground)
-            .navigationTitle("Saved")
-            .navigationSubtitle(
-                store.count == 0 ? "Kept on this device"
+            .tabTitle(
+                "Saved", subtitle: store.count == 0 ? "Kept on this device"
                     : "\(store.count) \(store.count == 1 ? "passage" : "passages") · kept on this device")
             .toolbar {
                 if !store.bookmarks.isEmpty {

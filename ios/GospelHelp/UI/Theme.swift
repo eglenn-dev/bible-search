@@ -146,3 +146,46 @@ struct CitationBadge: View {
 
 /// Reading width for a column of cards on wide screens.
 let readingWidth: CGFloat = 700
+
+/// The tab bar is at the bottom: every iPhone, and narrow iPad windows.
+@MainActor func tabsAtBottom(_ sizeClass: UserInterfaceSizeClass?) -> Bool {
+    UIDevice.current.userInterfaceIdiom == .phone || sizeClass == .compact
+}
+
+/// A tab's large title. With the tabs at the bottom, a plain large title
+/// leaves an empty bar above it, so the title goes in the bar and the subtitle
+/// just under it (in the bar too, it would shrink the title). With the tabs at
+/// the top there's no such row, and the title sits below them.
+private struct TabTitle: ViewModifier {
+    let title: String
+    let subtitle: String?
+    /// Tabs at the top only: tuck the title away.
+    let small: Bool
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
+
+    func body(content: Content) -> some View {
+        let inBar = tabsAtBottom(width)
+        content
+            .safeAreaBar(edge: .top, spacing: 0) {
+                // A phone on its side has no height to spare.
+                if inBar, height != .compact, let subtitle {
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 8)
+                }
+            }
+            .navigationTitle(title)
+            .navigationSubtitle(inBar ? "" : subtitle ?? "")
+            .toolbarTitleDisplayMode(inBar ? .inlineLarge : small ? .inline : .large)
+    }
+}
+
+extension View {
+    func tabTitle(_ title: String, subtitle: String? = nil, small: Bool = false) -> some View {
+        modifier(TabTitle(title: title, subtitle: subtitle, small: small))
+    }
+}

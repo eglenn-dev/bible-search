@@ -8,7 +8,7 @@ A native SwiftUI app with the web app's features (Search, Ask, Saved and Setting
 - iOS / iPadOS 26.0 deployment target
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) to regenerate the project after adding or removing files (`brew install xcodegen`)
 
-## Run it
+## Run it locally
 
 ```bash
 cd ios
@@ -51,17 +51,17 @@ xcrun xcresulttool export attachments --path build/tour.xcresult --output-path b
 
 ## How it maps to the web app
 
-| Web (`client/src`) | iOS (`ios/GospelHelp`) |
-|---|---|
-| `components/mobile/mobile-app.tsx`, `tab-bar.tsx`, `sidebar.tsx` | `App/RootView.swift`: `TabView` with `.sidebarAdaptable` (floating glass tab bar on iPhone, top bar or sidebar on iPad), the reading pane, toasts |
-| `App.tsx` search logic, `lib/search.ts`, `lib/passages.ts` | `Features/Search/SearchModel.swift`, `Services/APIClient.swift` |
-| `search-box.tsx`, `scripture-box.tsx`, `filter-sheet.tsx`, `speaker-year-filter.tsx`, `recent-searches.tsx` | `Features/Search/SearchTab.swift`, `FilterSheet.swift` |
-| `result-card.tsx`, `result-sheet.tsx`, `passage-context.tsx` | `Features/Passage/ResultCard.swift`, `PassageDetail.swift` |
-| `ask-tab.tsx`, `answer-text.tsx`, `lib/ask.ts` | `Features/Ask/*`, `Services/AskService.swift` |
-| `saved-tab.tsx`, `lib/bookmarks.ts`, `lib/markdown-export.ts` | `Features/Saved/SavedTab.swift`, `Stores/BookmarkStore.swift`, `Services/MarkdownExport.swift` |
-| `lib/share.ts`, `lib/ask-share.ts`, `shared-collection.tsx`, `shared-answer.tsx` | `Services/ShareCodec.swift`, `Features/Shared/IncomingLinkView.swift` |
-| `settings-tab.tsx`, `mcp-dialog.tsx`, `pages/stats.tsx` | `Features/Settings/SettingsTab.swift`, `Features/Stats/*` |
-| `lib/backend.ts`, `use-online.ts`, service-worker caching | `Stores/AppStatus.swift`, `ResponseCache` in `APIClient.swift` |
+| Web (`client/src`)                                                                                          | iOS (`ios/GospelHelp`)                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components/mobile/mobile-app.tsx`, `tab-bar.tsx`, `sidebar.tsx`                                            | `App/RootView.swift`: `TabView` with `.sidebarAdaptable` (floating glass tab bar on iPhone, top bar or sidebar on iPad), the reading pane, toasts |
+| `App.tsx` search logic, `lib/search.ts`, `lib/passages.ts`                                                  | `Features/Search/SearchModel.swift`, `Services/APIClient.swift`                                                                                   |
+| `search-box.tsx`, `scripture-box.tsx`, `filter-sheet.tsx`, `speaker-year-filter.tsx`, `recent-searches.tsx` | `Features/Search/SearchTab.swift`, `FilterSheet.swift`                                                                                            |
+| `result-card.tsx`, `result-sheet.tsx`, `passage-context.tsx`                                                | `Features/Passage/ResultCard.swift`, `PassageDetail.swift`                                                                                        |
+| `ask-tab.tsx`, `answer-text.tsx`, `lib/ask.ts`                                                              | `Features/Ask/*`, `Services/AskService.swift`                                                                                                     |
+| `saved-tab.tsx`, `lib/bookmarks.ts`, `lib/markdown-export.ts`                                               | `Features/Saved/SavedTab.swift`, `Stores/BookmarkStore.swift`, `Services/MarkdownExport.swift`                                                    |
+| `lib/share.ts`, `lib/ask-share.ts`, `shared-collection.tsx`, `shared-answer.tsx`                            | `Services/ShareCodec.swift`, `Features/Shared/IncomingLinkView.swift`                                                                             |
+| `settings-tab.tsx`, `mcp-dialog.tsx`, `pages/stats.tsx`                                                     | `Features/Settings/SettingsTab.swift`, `Features/Stats/*`                                                                                         |
+| `lib/backend.ts`, `use-online.ts`, service-worker caching                                                   | `Stores/AppStatus.swift`, `ResponseCache` in `APIClient.swift`                                                                                    |
 
 ## Layout by device
 

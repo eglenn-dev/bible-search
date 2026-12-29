@@ -25,7 +25,7 @@ export default function PrivacyPage() {
                 <p>
                     Saved passages, your list of recent searches, copies of results kept for
                     offline reading, and your settings are stored on your device. We don’t
-                    receive your saved passages. Deleting the app, or clearing the website’s
+                    keep a list of your saved passages. Deleting the app, or clearing the website’s
                     data in your browser, removes them. A device backup, such as iCloud
                     Backup, may include the app’s data.
                 </p>
@@ -94,8 +94,9 @@ export default function PrivacyPage() {
                 </ul>
                 <p>
                     The website (not the app) also uses Google Analytics, which sets cookies and
-                    receives your IP address and the pages you view, and loads fonts from Google.
-                    See <A href="https://policies.google.com/privacy">Google’s privacy policy</A>.
+                    receives your IP address and the addresses of the pages you view, and loads
+                    fonts from Google. The address of a results page includes the words you
+                    searched for. See <A href="https://policies.google.com/privacy">Google’s privacy policy</A>.
                     You can block Google Analytics with your browser’s settings or{" "}
                     <A href="https://tools.google.com/dlpage/gaoptout">Google’s opt-out add-on</A>.
                 </p>

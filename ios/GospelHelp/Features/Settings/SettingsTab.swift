@@ -8,6 +8,7 @@ struct SettingsTab: View {
     @Environment(RecentSearchStore.self) private var recents
     @Environment(AppRouter.self) private var router
     @AppStorage("gs-theme") private var appearance: Appearance = .system
+    @AppStorage(AskConsent.key) private var askConsented = false
     @State private var confirmingClear = false
 
     var body: some View {
@@ -35,17 +36,7 @@ struct SettingsTab: View {
                     } label: {
                         Label("Use with AI agents", systemImage: "powerplug")
                     }
-                    Link(destination: URL(string: AppConfig.webBase)!) {
-                        Label {
-                            HStack {
-                                Text("Gospel Help on the web").foregroundStyle(Color.primary)
-                                Spacer()
-                                Image(systemName: "arrow.up.right").font(.footnote).foregroundStyle(.tertiary)
-                            }
-                        } icon: {
-                            Image(systemName: "safari")
-                        }
-                    }
+                    WebLink(title: "Gospel Help on the web", symbol: "safari", url: URL(string: AppConfig.webBase)!)
                 }
                 .listRowBackground(Color.formRow)
 
@@ -78,10 +69,25 @@ struct SettingsTab: View {
                     } header: {
                         Text("On this device")
                     } footer: {
-                        Text("Saved passages and recent searches are kept on this device only; there are no accounts.")
+                        Text("Your saved passages and this list of recent searches are kept on this device; there are no accounts.")
                     }
                     .listRowBackground(Color.formRow)
                 }
+
+                Section {
+                    Toggle(isOn: $askConsented) {
+                        Label("Allow AI answers in Ask", systemImage: "questionmark.bubble")
+                    }
+                    .tint(.brand)
+                    .accessibilityIdentifier("askConsentToggle")
+                    WebLink(title: "Privacy Policy", symbol: "hand.raised", url: AppConfig.privacyURL)
+                    WebLink(title: "Help and support", symbol: "lifepreserver", url: AppConfig.supportURL)
+                } header: {
+                    Text("Privacy and support")
+                } footer: {
+                    Text("Searches are sent to Gospel Help to find results. With AI answers on, questions you ask are also sent to Anthropic, whose AI writes the answer.")
+                }
+                .listRowBackground(Color.formRow)
 
                 Section {
                 } footer: {
@@ -99,7 +105,7 @@ struct SettingsTab: View {
             .frame(maxWidth: formWidth)
             .frame(maxWidth: .infinity)
             .background(Color.pageBackground)
-            .navigationTitle("Settings")
+            .tabTitle("Settings")
         }
     }
 
@@ -108,6 +114,27 @@ struct SettingsTab: View {
         bookmarks.clear()
         router.notify("Removed \(removed.count) \(removed.count == 1 ? "passage" : "passages")") {
             bookmarks.restore(removed)
+        }
+    }
+}
+
+/// A row that opens a page in the browser.
+private struct WebLink: View {
+    var title: String
+    var symbol: String
+    var url: URL
+
+    var body: some View {
+        Link(destination: url) {
+            Label {
+                HStack {
+                    Text(title).foregroundStyle(Color.primary)
+                    Spacer()
+                    Image(systemName: "arrow.up.right").font(.footnote).foregroundStyle(.tertiary)
+                }
+            } icon: {
+                Image(systemName: symbol)
+            }
         }
     }
 }

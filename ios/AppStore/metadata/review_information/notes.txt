@@ -1,0 +1,21 @@
+Gospel Help is a search tool for scripture and religious talks. There is no account or sign-in, no purchase and no advertising. It needs an internet connection.
+
+HOW TO TEST
+1. Search tab: type "do not be afraid" and tap the arrow. Results are matched by meaning. Tap one to read it, then "Read surrounding verses" for context.
+2. Search tab, Reference: type "Alma 32:21" to preview that verse, then tap the arrow to find related passages.
+3. Tap the bookmark on any result. It appears in the Saved tab and opens offline.
+4. Ask tab: the first visit explains that questions are sent to a third-party AI and asks for permission. Tap "Allow and Continue", then tap an example question.
+
+The first search after a quiet period can take up to a minute while our server starts. Later searches take a second or two.
+
+THIRD-PARTY AI (Guideline 5.1.2(i))
+Ask uses Claude, by Anthropic, through our own server. Before anything is sent, the Ask tab itself names Anthropic, lists what is sent, and requires the user to tap "Allow and Continue". No question can be sent without that. It can be withdrawn in Settings > Privacy and support > "Allow AI answers in Ask". The rest of the app works without it.
+We send the question and passages from our library. We do not send the user's IP address or saved passages. Ask is a single question and answer, not a chat or companion. It is instructed to answer only from the passages it finds and to decline questions unrelated to the gospel or the Church. Every answer is labelled as written by AI and shows its sources.
+
+PRIVACY
+Privacy Policy: https://gospel.help/privacy, also linked in Settings and on the permission screen. The app has no third-party SDKs, analytics or tracking.
+
+CONTENT
+Every passage names its source and links to the original page. Links open in the browser. Gospel Help is independent, and says so in Settings and in its App Store description.
+
+"Use with AI agents" in Settings only shows the address of our public search service for people who use it from other software. It unlocks nothing in the app.

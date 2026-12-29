@@ -51,9 +51,8 @@ struct SearchTab: View {
                     .frame(maxWidth: readingWidth)
                     .frame(maxWidth: .infinity)
             }
-            .navigationTitle("Gospel Help")
-            .navigationSubtitle(model.hasSearched ? "" : "135,000+ passages from the Gospel Library")
-            .navigationBarTitleDisplayMode(model.hasSearched ? .inline : .large)
+            .tabTitle("Gospel Help", subtitle: model.hasSearched ? nil : "135,000+ passages of scripture and talks",
+                      small: model.hasSearched)
             // A phone on its side needs the height for results.
             .toolbarVisibility(verticalSizeClass == .compact ? .hidden : .automatic, for: .navigationBar)
             .sheet(isPresented: $filtersOpen) {

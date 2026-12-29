@@ -123,7 +123,7 @@ private struct StatsPage: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            StatsKicker(text: "Gospel Library Search", color: .brand)
+            StatsKicker(text: "Gospel Help", color: .brand)
             Text("The Library, by the Numbers")
                 .font(.display(.largeTitle, weight: .medium))
                 .fixedSize(horizontal: false, vertical: true)

@@ -43,7 +43,7 @@ struct WindowRoot: View {
             .preferredColorScheme(appearance.colorScheme)
             .onAppear { search.attach(recents: recents) }
             // An answer in progress keeps sending passages to the AI, so
-            // withdrawing permission has to end it, in every window.
+            // withdrawing permission has to end it.
             .onChange(of: askConsented) { _, allowed in
                 if !allowed, ask.running { ask.stop() }
             }

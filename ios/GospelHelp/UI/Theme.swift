@@ -173,6 +173,11 @@ private struct TabTitle: ViewModifier {
                     Text(subtitle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        // It stays put while you scroll: keep it to one line,
+                        // growing about as little as the bar's title does.
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 16)
                         .padding(.bottom, 8)

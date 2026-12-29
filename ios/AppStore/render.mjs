@@ -57,14 +57,13 @@ for (const [key, device] of Object.entries(DEVICES)) {
     const out = path.join(here, "screenshots", key);
     rmSync(out, { recursive: true, force: true });
     mkdirSync(out, { recursive: true });
-    let n = 0;
-    for (const [name, caption] of SHOTS) {
+    for (const [i, [name, caption]] of SHOTS.entries()) {
         const file = path.join(raw, `${name}.png`);
         if (!existsSync(file)) {
             console.warn(`missing: ${key}/${name}`);
             continue;
         }
-        const id = `${String(++n).padStart(2, "0")}-${name}`;
+        const id = `${String(i + 1).padStart(2, "0")}-${name}`;
         jobs.push(async () => {
             // Landscape captures are stored sideways with a rotation tag,
             // which the browser applies: either way up has the right shape.

@@ -1,8 +1,7 @@
 import XCTest
 
-/// The App Store screenshots (ios/AppStore/make-screenshots.sh runs this and
-/// adds the captions). Runs only with GH_STORE=1. The searches are chosen to
-/// land on scripture: talks are other people's copyright.
+/// The App Store screenshots (ios/AppStore/capture.sh runs this and
+/// render.mjs adds the captions). Runs only with GH_STORE=1.
 final class StoreScreenshots: ScreenshotTestCase {
     override func setUp() async throws {
         try await super.setUp()

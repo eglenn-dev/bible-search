@@ -26,7 +26,7 @@ import Testing
         UserDefaults.standard.set(true, forKey: AskConsent.key)
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: AskEvent.self, throwing: Error.self)
         let model = AskModel(stream: { _ in stream })
-        model.attach(history: store)
+        model.attach(history: store, allowance: AskAllowance(defaults: UserDefaults(suiteName: UUID().uuidString)!))
         model.ask(question)
         try await body(model, continuation)
     }

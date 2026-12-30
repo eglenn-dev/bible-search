@@ -179,8 +179,8 @@ private struct QuestionBox: View {
             .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26, style: .continuous))
 
             HStack {
-                if let quota = model.quota, model.closed == nil {
-                    Text(quota.dayLeft == 1 ? "1 question left today" : "\(quota.dayLeft) questions left today")
+                if let left = model.allowance?.leftToday, left > 0, model.closed == nil {
+                    Text(left == 1 ? "1 question left today" : "\(left) questions left today")
                 }
                 Spacer()
                 if model.draft.count > AskService.maxQuestionChars - 80 {
@@ -251,7 +251,7 @@ private struct AnswerSection: View {
             if let error = model.error {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(error).foregroundStyle(Color.destructiveText)
-                    if network.isOnline {
+                    if network.isOnline && model.closed == nil {
                         Button("Try again", systemImage: "arrow.counterclockwise") { model.retry() }
                             .fontWeight(.semibold)
                     }

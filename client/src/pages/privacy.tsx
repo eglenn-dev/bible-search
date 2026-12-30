@@ -25,7 +25,8 @@ export default function PrivacyPage() {
                 <p>
                     Saved passages, your list of recent searches, up to 100 of your latest
                     questions in Ask with their answers, copies of results kept for offline
-                    reading, and your settings are stored on your device. You can remove
+                    reading, when you asked today’s questions (in the iOS app), and your
+                    settings are stored on your device. You can remove
                     earlier answers in Ask or in Settings. We don’t keep a list of your
                     saved passages. Deleting the app, or clearing the website’s
                     data in your browser, removes them. A device backup, such as iCloud

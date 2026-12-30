@@ -9,11 +9,6 @@ struct AskSegment: Codable, Hashable, Sendable {
     var cites: [Int]
 }
 
-struct AskQuota: Sendable, Equatable {
-    var hourLeft: Int
-    var dayLeft: Int
-}
-
 /// Why Ask won't take a question right now, and until when.
 struct AskClosed: Sendable, Equatable {
     enum Code: String, Sendable { case budget, hourlyLimit = "hourly_limit", dailyLimit = "daily_limit", unavailable }
@@ -70,7 +65,9 @@ struct AskClosed: Sendable, Equatable {
 }
 
 enum AskEvent: Sendable {
-    case quota(AskQuota)
+    /// The server took the question. It also says how many its address has
+    /// left, which the app counts for itself (see `AskAllowance`).
+    case accepted
     case search(String)
     /// The whole answer so far.
     case answer([AskSegment])
@@ -123,9 +120,7 @@ struct AskEventParser {
     private mutating func handle(_ event: String, _ data: [String: Any], raw: Data) throws -> [AskEvent] {
         switch event {
         case "meta":
-            return [.quota(AskQuota(
-                hourLeft: (data["hour_left"] as? Int) ?? 0,
-                dayLeft: (data["day_left"] as? Int) ?? 0))]
+            return [.accepted]
         case "search":
             return [.search((data["query"] as? String) ?? "")]
         case "block":
@@ -204,22 +199,21 @@ enum AskService {
     static let maxQuestionChars = 500
 
     /// The API only answers requests from the Gospel Help web origins; the
-    /// app presents the production one. Quotas and the daily budget still
-    /// apply per IP, as for any caller.
+    /// app presents the production one. The server's limits per address and
+    /// the daily budget still apply, as for any caller.
     static let origin = "https://gospel.help"
 
-    /// Whether this user can ask right now, without using a question. Nil
-    /// when the check fails; a refused question then explains itself.
-    static func status() async -> (closed: AskClosed?, quota: AskQuota)? {
+    /// Why the server wouldn't take a question right now (nil if it would),
+    /// without using one. Throws when the check fails; a refused question
+    /// then explains itself.
+    static func status() async throws -> AskClosed? {
         var request = URLRequest(url: AppConfig.apiBase.appending(path: "ask/status"))
         request.cachePolicy = .reloadIgnoringLocalCacheData
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        let quota = AskQuota(
-            hourLeft: (body["hour_left"] as? Int) ?? 0, dayLeft: (body["day_left"] as? Int) ?? 0)
-        let available = (body["available"] as? Bool) ?? true
-        return (available ? nil : AskClosed(body: body), quota)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              let body = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { throw URLError(.badServerResponse) }
+        return (body["available"] as? Bool) ?? true ? nil : AskClosed(body: body)
     }
 
     /// Ask one question; the stream ends when the answer is complete and

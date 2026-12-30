@@ -85,6 +85,7 @@ final class ScreensTests: ScreenshotTestCase {
         app.launch()
         tab("Ask", in: app)
         XCTAssertTrue(app.staticTexts["Previous answers"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["29 questions left today"].waitForExistence(timeout: 5), "the count is the app's own")
         capture("ask-start")
         app.buttons["askHistory"].tap()
         let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", question)).firstMatch

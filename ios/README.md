@@ -25,7 +25,8 @@ The simulator shares the Mac's network, so to try the offline paths (cached sear
 ```bash
 # Unit tests: share-link codec (byte-compatible with the web), Ask SSE
 # parsing and question input, bookmark identity, display and sorting
-# helpers, Markdown export, the offline cache, and the search model
+# helpers, Markdown export, the offline cache, Ask's previous answers,
+# and the search model
 # (Load more, overlapping searches, reference checks) against a stubbed
 # network.
 xcodebuild -project GospelHelp.xcodeproj -scheme GospelHelp \
@@ -36,8 +37,8 @@ xcodebuild -project GospelHelp.xcodeproj -scheme GospelHelp \
 # (portrait|landscape), GH_THEME (light|dark), GH_ASK=1 (asks one real
 # question, which counts against the day's Ask quota), GH_TEXT_SIZE
 # (a Dynamic Type size, such as AccessibilityL). ScreensTests covers the
-# rest: reference search, filters, stats, links, and rotating with a
-# passage open.
+# rest: reference search, filters, stats, links, rotating with a passage
+# open, and Ask's previous answers (also only with GH_ASK=1).
 TEST_RUNNER_GH_NAME=ipad TEST_RUNNER_GH_ORIENTATION=landscape \
 xcodebuild -project GospelHelp.xcodeproj -scheme GospelHelpTour \
   -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5)' \
@@ -77,6 +78,7 @@ Text follows the system's text size everywhere, scripture included.
 ## Behaviour notes
 
 - **Saved passages** live in Application Support (`bookmarks.json`), whole, so Saved opens offline. Identity matches the web: the API id, else the web's older `source:url:hash(text)` key.
+- **Previous answers** in Ask live beside it (`ask-history.json`): the last 100, each whole with its cited passages, so reading one again works offline and doesn't use a question. An answer is kept when it finishes, or when it's stopped partway; failed ones aren't. They stay readable with AI answers turned off.
 - **Offline:** GET responses (searches, context, speakers, stats) are also written to a disk cache and served when a request fails, like the web's service worker. Saving a passage prefetches its context.
 - **Share links** are byte-compatible with the web (`https://gospel.help/#saved=v1.…` and `#ask=v1.…`): links made in the app open on the web, and the app opens web links passed to it as `gospelhelp://open#saved=…` (or a `gospel.help` link once universal links are set up). Decoding treats links as untrusted, with the same caps and host allow-list as the web.
 - **Ask** needs permission first (`AskConsent.swift`): the tab explains that questions go to Anthropic, and nothing is sent until it's allowed. Settings turns it off again. App Review requires this (guideline 5.1.2(i)).

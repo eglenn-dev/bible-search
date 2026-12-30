@@ -32,6 +32,8 @@ The iOS app (`ios/GospelHelp/Services/AskService.swift`) reads the same stream a
 
 `/ask` is a POST, so the service worker never caches it. It is excluded from the OpenAPI spec (`include_in_schema=False`), so it isn't in `/docs` and isn't an MCP tool: agents bring their own model, and every answer here is paid for.
 
+The app also keeps the last 100 answers on the device (`ios/GospelHelp/Stores/AskHistoryStore.swift`), listed under "Previous answers" in the Ask tab. The web app doesn't.
+
 ## Sharing
 
 A finished answer (or one stopped partway) gets a share button, top right and next to "Ask another question". It offers:

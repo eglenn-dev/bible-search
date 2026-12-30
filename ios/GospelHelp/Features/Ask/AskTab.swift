@@ -4,6 +4,7 @@ struct AskTab: View {
     @Environment(AskModel.self) private var model
     @Environment(AppRouter.self) private var router
     @Environment(NetworkMonitor.self) private var network
+    @Environment(AskHistoryStore.self) private var history
     @FocusState private var focused: Bool
     @AppStorage(AskConsent.key) private var consented = false
 
@@ -19,6 +20,7 @@ struct AskTab: View {
                             QuestionBox(focused: $focused)
                             notices
                             if model.asked == nil {
+                                RecentAnswers()
                                 examples
                             } else {
                                 AnswerSection()
@@ -38,10 +40,25 @@ struct AskTab: View {
             .background(Color.pageBackground)
             .tabTitle("Ask", subtitle: "Answers from the library, with every source cited")
             .toolbar {
+                // Here even without permission to ask: reading sends nothing.
+                if !history.answers.isEmpty {
+                    ToolbarItem(placement: .primaryAction) {
+                        NavigationLink(value: AskRoute.history) {
+                            Label("Previous answers", systemImage: "clock.arrow.circlepath")
+                        }
+                        .accessibilityIdentifier("askHistory")
+                    }
+                }
                 if let answer = model.shareable {
                     ToolbarItem(placement: .primaryAction) {
                         AnswerShareMenu(answer: answer)
                     }
+                }
+            }
+            .navigationDestination(for: AskRoute.self) { route in
+                switch route {
+                case .history: AskHistoryView()
+                case .answer(let answer): PastAnswerView(answer: answer)
                 }
             }
         }
@@ -246,21 +263,10 @@ private struct AnswerSection: View {
             }
 
             if model.hasAnswer && !model.running {
-                Text("Written by AI from the passages below. It can get things wrong, so read the sources.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 4)
+                AnswerDisclaimer()
             }
 
-            if !model.sources.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    SectionHeader(title: "Sources")
-                    ForEach(model.sources, id: \.n) { source in
-                        ResultCard(passage: source.passage, marker: source.n)
-                    }
-                }
-                .padding(.top, 6)
-            }
+            AnswerSources(sources: model.sources)
 
             if !model.running {
                 HStack(spacing: 12) {
@@ -281,6 +287,32 @@ private struct AnswerSection: View {
         }
         .animation(.smooth, value: model.searches.count)
         .animation(.smooth, value: model.hasAnswer)
+    }
+}
+
+struct AnswerDisclaimer: View {
+    var body: some View {
+        Text("Written by AI from the passages below. It can get things wrong, so read the sources.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 4)
+    }
+}
+
+/// The passages an answer cites, by number.
+struct AnswerSources: View {
+    var sources: [(n: Int, passage: Passage)]
+
+    var body: some View {
+        if !sources.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(title: "Sources")
+                ForEach(sources, id: \.n) { source in
+                    ResultCard(passage: source.passage, marker: source.n)
+                }
+            }
+            .padding(.top, 6)
+        }
     }
 }
 

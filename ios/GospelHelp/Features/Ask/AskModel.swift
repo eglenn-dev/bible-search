@@ -25,6 +25,16 @@ final class AskModel {
     /// Bumped by every question, so a status check that started before one
     /// can't overwrite the quota the answer's stream reported.
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var history: AskHistoryStore?
+    @ObservationIgnored private let stream: (String) -> AsyncThrowingStream<AskEvent, Error>
+
+    /// Tests pass a stubbed stream.
+    init(stream: @escaping (String) -> AsyncThrowingStream<AskEvent, Error> = AskService.ask) {
+        self.stream = stream
+    }
+
+    /// Where answers are kept once they're finished.
+    func attach(history: AskHistoryStore) { self.history = history }
 
     static let examples = [
         "How can I keep my faith when I have doubts?",
@@ -72,9 +82,10 @@ final class AskModel {
         segments = []
         citations = [:]
         error = nil
+        let events = stream(text)
         task = Task { [weak self] in
             do {
-                for try await event in AskService.ask(text) {
+                for try await event in events {
                     guard let self, !Task.isCancelled else { return }
                     switch event {
                     case .quota(let q): self.quota = q
@@ -85,7 +96,7 @@ final class AskModel {
                     }
                 }
                 guard let self, !Task.isCancelled else { return }
-                self.status = .done
+                self.finish()
             } catch {
                 guard let self, !Task.isCancelled else { return }
                 if case AskError.closed(let closed) = error {
@@ -107,15 +118,21 @@ final class AskModel {
     }
 
     func stop() {
+        guard running else { return }
         task?.cancel()
         if hasAnswer {
-            status = .done
+            finish()
         } else {
             // Nothing to keep: put the question back to edit or re-ask.
             status = .idle
             putBack(asked ?? "")
             asked = nil
         }
+    }
+
+    private func finish() {
+        status = .done
+        if let shareable { history?.add(shareable) }
     }
 
     /// Returns a question to the field, unless another is being typed there.

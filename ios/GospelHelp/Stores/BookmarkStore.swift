@@ -18,14 +18,11 @@ final class BookmarkStore {
     /// Every key `isSaved` matches against (ids and the pre-id keys).
     private(set) var savedKeys: Set<String> = []
 
-    private let fileURL: URL
+    private let file: ListFile<Bookmark>
 
     init(fileURL: URL? = nil) {
-        self.fileURL = fileURL ?? FileManager.default
-            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appending(path: "bookmarks.json")
-        if AppConfig.resetState { try? FileManager.default.removeItem(at: self.fileURL) }
-        load()
+        file = ListFile("bookmarks.json", url: fileURL)
+        set(file.load())
     }
 
     var count: Int { bookmarks.count }
@@ -91,38 +88,9 @@ final class BookmarkStore {
         Task.detached { _ = try? await APIClient.shared.context(id: id) }
     }
 
-    private func load() {
-        guard let data = try? Data(contentsOf: fileURL) else { return }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .millisecondsSince1970
-        // Skip entries that don't decode instead of losing the whole list.
-        struct Lossy: Decodable {
-            var items: [Bookmark]
-            init(from decoder: Decoder) throws {
-                var c = try decoder.unkeyedContainer()
-                var out: [Bookmark] = []
-                while !c.isAtEnd {
-                    if let b = try? c.decode(Bookmark.self) { out.append(b) } else { _ = try? c.decode(JSONValue.self) }
-                }
-                items = out
-            }
-        }
-        if let list = try? decoder.decode(Lossy.self, from: data) {
-            set(list.items)
-        }
-    }
-
     private func write(_ next: [Bookmark]) {
         set(next)
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .millisecondsSince1970
-        do {
-            try FileManager.default.createDirectory(
-                at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try encoder.encode(next).write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        } catch {
-            // Disk full: the list still works for this session.
-        }
+        file.save(next)
     }
 
     private func set(_ next: [Bookmark]) {

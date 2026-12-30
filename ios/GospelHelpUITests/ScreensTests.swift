@@ -66,6 +66,54 @@ final class ScreensTests: ScreenshotTestCase {
         XCTAssertTrue(app.buttons["Read"].firstMatch.waitForNonExistence(timeout: 5))
     }
 
+    /// An answer is still there after another launch, and removing it can be
+    /// undone. Uses one real question, so only with GH_ASK=1.
+    @MainActor
+    func testPreviousAnswers() throws {
+        try XCTSkipUnless(env["GH_ASK"] == "1")
+        let question = "What do the scriptures teach about grace?"
+        let app = launch()
+        tab("Ask", in: app)
+        XCTAssertFalse(app.buttons["askHistory"].exists)
+        app.buttons["askConsentAllow"].tap()
+        app.buttons[question].tap()
+        XCTAssertTrue(app.staticTexts["Sources"].waitForExistence(timeout: 90), "answer never arrived")
+        XCTAssertTrue(app.buttons["askHistory"].waitForExistence(timeout: 90), "answer wasn't kept")
+
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-GHResetState" }
+        app.launch()
+        tab("Ask", in: app)
+        XCTAssertTrue(app.staticTexts["Previous answers"].waitForExistence(timeout: 5))
+        capture("ask-start")
+        app.buttons["askHistory"].tap()
+        let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", question)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        capture("ask-history")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["Sources"].waitForExistence(timeout: 5))
+        sleep(1)
+        capture("previous-answer")
+        app.staticTexts.matching(identifier: "resultHeading").firstMatch.tap()
+        XCTAssertTrue(app.buttons["Read"].waitForExistence(timeout: 5))
+        sleep(1)
+        capture("previous-answer-passage")
+        app.buttons["Close"].firstMatch.tap()
+        sleep(1)
+        app.navigationBars.buttons.firstMatch.tap()
+
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.swipeLeft()
+        app.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["No previous answers"].waitForExistence(timeout: 5))
+        app.buttons["Undo"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+
+        tab("Settings", in: app)
+        XCTAssertTrue(app.buttons["Clear previous answers"].waitForExistence(timeout: 5))
+        capture("settings-answers")
+    }
+
     /// Links from the web: a search, and a shared collection over the app.
     @MainActor
     func testLinks() {

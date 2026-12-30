@@ -37,6 +37,8 @@ struct RootView: View {
     }
     /// The tab bar is at the bottom: every iPhone, and narrow iPad windows.
     private var bottomTabBar: Bool { tabsAtBottom(sizeClass) }
+    /// A phone on its side has no height to spare.
+    private var lift: CGFloat { bottomTabBar && !short ? tabBarLift : 0 }
 
     var body: some View {
         @Bindable var router = router
@@ -65,7 +67,7 @@ struct RootView: View {
         }
         .overlay(alignment: .bottom) {
             BackendBanner()
-                .padding(.bottom, bottomTabBar ? (short ? 72 : 96) : 24)
+                .padding(.bottom, bottomTabBar ? (short ? 72 : 96 + lift) : 24)
                 .animation(.smooth, value: router.tab)
         }
         .sheet(item: sheetPassage) { passage in
@@ -111,17 +113,17 @@ struct RootView: View {
     private var tabs: some View {
         TabView(selection: tabSelection) {
             Tab(AppTab.search.label, systemImage: AppTab.search.symbol, value: AppTab.search) {
-                SearchTab()
+                SearchTab().tabBarLifted(by: lift)
             }
             Tab(AppTab.ask.label, systemImage: AppTab.ask.symbol, value: AppTab.ask) {
-                AskTab()
+                AskTab().tabBarLifted(by: lift)
             }
             Tab(AppTab.saved.label, systemImage: AppTab.saved.symbol, value: AppTab.saved) {
-                SavedTab()
+                SavedTab().tabBarLifted(by: lift)
             }
             .badge(router.tab == .saved ? 0 : bookmarks.count)
             Tab(AppTab.settings.label, systemImage: AppTab.settings.symbol, value: AppTab.settings) {
-                SettingsTab()
+                SettingsTab().tabBarLifted(by: lift)
             }
         }
         .tabViewStyle(.sidebarAdaptable)

@@ -3,6 +3,7 @@ import {
     ArrowUp,
     Clock,
     Copy,
+    History,
     Link2,
     MessageCircleQuestionMark,
     RotateCcw,
@@ -28,33 +29,49 @@ import {
     sourcesOf,
     type SharedAnswer,
 } from "@/lib/ask-share";
+import {
+    addAnswer,
+    formatAnsweredAt,
+    removeAnswer,
+    restoreAnswers,
+    useAskHistory,
+    type PastAnswer,
+} from "@/lib/ask-history";
 import { isSaved } from "@/lib/bookmarks";
 import { usePrebuiltLink } from "@/lib/share";
 import { cn } from "@/lib/utils";
 import AnswerText from "../answer-text";
+import { AnswerHistory, BackButton, RecentAnswers } from "./ask-history";
 import ResultCard from "./result-card";
 import Sheet from "./sheet";
 
-interface AskTabProps {
-    /** The Ask tab is the one showing (it stays mounted when it isn't). */
-    active: boolean;
-    online: boolean;
+/** How an answer's passages open and save. */
+interface PassageProps {
     savedIds: Set<string>;
     /** Whether a passage is the one showing in the split view's pane. */
     isOpen: (result: Result) => boolean;
     onOpen: (result: Result) => void;
     onToggleSaved: (result: Result) => void;
+}
+
+interface AskTabProps extends PassageProps {
+    /** The Ask tab is the one showing (it stays mounted when it isn't). */
+    active: boolean;
+    online: boolean;
     /** Back to the top of the tab's scroller, for a new answer. */
     onScrollToTop: () => void;
     /** Switch to the Search tab, offered while Ask is closed. */
     onSearchInstead: () => void;
-    onNotify: (message: string) => void;
+    onNotify: (message: string, undo?: () => void) => void;
 }
 
 type Status = "idle" | "running" | "done" | "error";
 
 const shareRow =
     "flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-foreground/[0.06] disabled:opacity-50";
+
+const roundButton =
+    "glass gs-fade flex h-11 w-11 flex-none items-center justify-center rounded-full text-primary transition-transform active:scale-90";
 
 const buildShareUrl = (answer: SharedAnswer) =>
     buildAnswerShareUrl(answer, window.location.origin);
@@ -66,10 +83,71 @@ const EXAMPLES = [
     "Why do we partake of the sacrament each week?",
 ];
 
+function AnswerCard({
+    answer,
+    running,
+    isOpen,
+    onOpen,
+}: PassageProps & { answer: SharedAnswer; running?: boolean }) {
+    return (
+        <div className="gs-fade mt-4 rounded-[22px] border border-border/70 bg-[var(--app-card)] p-4">
+            <AnswerText
+                segments={answer.segments}
+                citations={answer.citations}
+                running={running}
+                isOpen={isOpen}
+                onCite={(_, passage) => onOpen(passage)}
+                className="text-[18px]"
+            />
+        </div>
+    );
+}
+
+function Disclaimer() {
+    return (
+        <p className="mt-2.5 px-1 text-[13px] leading-snug text-muted-foreground">
+            Written by AI from the passages below. It can get things wrong, so
+            read the sources.
+        </p>
+    );
+}
+
+function Sources({
+    citations,
+    savedIds,
+    isOpen,
+    onOpen,
+    onToggleSaved,
+}: PassageProps & { citations: SharedAnswer["citations"] }) {
+    const sources = sourcesOf(citations);
+    if (sources.length === 0) return null;
+    return (
+        <section className="mt-5">
+            <h2 className="mb-2.5 px-1 font-sans text-[20px] font-semibold text-foreground">
+                Sources
+            </h2>
+            <div className="flex flex-col gap-3">
+                {sources.map(({ n, passage }) => (
+                    <ResultCard
+                        key={n}
+                        marker={n}
+                        result={passage}
+                        saved={isSaved(savedIds, passage)}
+                        selected={isOpen(passage)}
+                        onOpen={() => onOpen(passage)}
+                        onToggleSaved={() => onToggleSaved(passage)}
+                    />
+                ))}
+            </div>
+        </section>
+    );
+}
+
 /**
  * Ask: one question, one answer drawn from the corpora with numbered
  * citations. Each number opens its passage the way a search result does.
- * Not a chat; a new question replaces the last answer.
+ * Not a chat; a new question replaces the last answer, which stays under
+ * "Previous answers".
  */
 export default function AskTab({
     active,
@@ -95,6 +173,11 @@ export default function AskTab({
     const [closed, setClosed] = useState<AskClosed | null>(null);
     const [statusCheck, setStatusCheck] = useState(0);
     const [shareOpen, setShareOpen] = useState(false);
+    const history = useAskHistory();
+    // Previous answers show in place of the question box. A running answer
+    // carries on underneath.
+    const [historyOpen, setHistoryOpen] = useState(false);
+    const [past, setPast] = useState<PastAnswer | null>(null);
     const abortRef = useRef<AbortController | null>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -145,20 +228,33 @@ export default function AskTab({
         setSegments([]);
         setCitations({});
         setError(null);
+        // The answer as it stands, to keep when it's done: this closure
+        // can't see the state it sets.
+        const kept: SharedAnswer = { question: text, segments: [], citations: {} };
         try {
             await streamAsk(
                 text,
                 {
                     onQuota: setQuota,
                     onSearch: (q) => setSearches((prev) => [...prev, q]),
-                    onAnswer: setSegments,
-                    onCitation: (n, passage) =>
-                        setCitations((prev) => ({ ...prev, [n]: passage })),
-                    onReset: () => setCitations({}),
+                    onAnswer: (next) => {
+                        kept.segments = next;
+                        setSegments(next);
+                    },
+                    onCitation: (n, passage) => {
+                        kept.citations = { ...kept.citations, [n]: passage };
+                        setCitations(kept.citations);
+                    },
+                    onReset: () => {
+                        kept.citations = {};
+                        setCitations({});
+                    },
                 },
                 controller.signal,
             );
-            if (!controller.signal.aborted) setStatus("done");
+            if (controller.signal.aborted) return;
+            setStatus("done");
+            addAnswer(kept);
         } catch (err) {
             if (controller.signal.aborted) return;
             if (err instanceof AskClosedError) {
@@ -180,7 +276,9 @@ export default function AskTab({
     const stop = () => {
         abortRef.current?.abort();
         setStatus(segments.length ? "done" : "idle");
-        if (!segments.length) {
+        if (segments.length) {
+            addAnswer({ question: asked ?? "", segments, citations });
+        } else {
             // Nothing to keep: put the question back to edit or re-ask.
             setDraft(asked ?? "");
             setAsked(null);
@@ -204,7 +302,6 @@ export default function AskTab({
         if (canAsk) void ask(question);
     };
 
-    const sources = sourcesOf(citations);
     const hasAnswer = segments.some((s) => s.text.trim());
 
     // A finished answer (or one stopped partway) can be shared.
@@ -215,18 +312,23 @@ export default function AskTab({
                 : null,
         [asked, status, hasAnswer, segments, citations],
     );
+    // What the share button shares: the previous answer on screen, if any.
+    const shareable = past ?? answer;
     // Built while the sheet is open so "Share as a link" can open the share
     // sheet straight away (Safari won't after an await).
-    const shareLink = usePrebuiltLink(shareOpen ? answer : null, buildShareUrl);
+    const shareLink = usePrebuiltLink(
+        shareOpen ? shareable : null,
+        buildShareUrl,
+    );
 
     // Each action closes the sheet first so the toast isn't hidden under it.
     const shareAsLink = async () => {
-        if (!answer || shareLink.status !== "ready") return;
+        if (!shareable || shareLink.status !== "ready") return;
         setShareOpen(false);
         const url = shareLink.url;
         try {
             if (navigator.share) {
-                await navigator.share({ title: answer.question, url });
+                await navigator.share({ title: shareable.question, url });
                 return;
             }
             await navigator.clipboard.writeText(url);
@@ -237,10 +339,10 @@ export default function AskTab({
     };
 
     const copyAsText = async () => {
-        if (!answer) return;
+        if (!shareable) return;
         setShareOpen(false);
         try {
-            await navigator.clipboard.writeText(answerToText(answer));
+            await navigator.clipboard.writeText(answerToText(shareable));
             onNotify("Answer copied");
         } catch {
             onNotify("Couldn’t copy");
@@ -256,23 +358,78 @@ export default function AskTab({
               ? "Making the link…"
               : "Opens the question, answer and sources";
 
-    return (
-        <div className="px-4 pt-[env(safe-area-inset-top)]">
+    const openHistory = () => {
+        setHistoryOpen(true);
+        onScrollToTop();
+    };
+
+    const openPast = (next: PastAnswer) => {
+        setPast(next);
+        onScrollToTop();
+    };
+
+    const removePast = (removed: PastAnswer) => {
+        removeAnswer(removed.id);
+        onNotify("Answer removed", () => restoreAnswers([removed]));
+    };
+
+    const passages = { savedIds, isOpen, onOpen, onToggleSaved };
+
+    const shareButton = (
+        <button
+            type="button"
+            onClick={() => setShareOpen(true)}
+            aria-label="Share this answer"
+            className={roundButton}
+        >
+            <ShareIcon className="h-5 w-5" />
+        </button>
+    );
+
+    const pastAnswer = past && (
+        <div className="gs-fade pt-3">
+            <div className="flex items-center justify-between">
+                <BackButton
+                    label={historyOpen ? "Previous answers" : "Ask"}
+                    onClick={() => {
+                        setPast(null);
+                        onScrollToTop();
+                    }}
+                />
+                {shareButton}
+            </div>
+            <h1 className="mt-3 px-1 font-display text-[22px] font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">
+                {past.question}
+            </h1>
+            <p className="mt-1 px-1 text-[13px] text-muted-foreground">
+                Asked {formatAnsweredAt(past)}
+            </p>
+            <AnswerCard answer={past} {...passages} />
+            <Disclaimer />
+            <Sources citations={past.citations} {...passages} />
+        </div>
+    );
+
+    const askPage = (
+        <>
             <div className="gs-fade pt-5">
                 <div className="flex items-start justify-between gap-3">
                     <h1 className="font-display text-[34px] font-semibold leading-tight text-foreground">
                         Ask
                     </h1>
-                    {answer && (
-                        <button
-                            type="button"
-                            onClick={() => setShareOpen(true)}
-                            aria-label="Share this answer"
-                            className="glass gs-fade mt-1 flex h-11 w-11 flex-none items-center justify-center rounded-full text-primary transition-transform active:scale-90"
-                        >
-                            <ShareIcon className="h-5 w-5" />
-                        </button>
-                    )}
+                    <div className="mt-1 flex gap-2.5">
+                        {history.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={openHistory}
+                                aria-label="Previous answers"
+                                className={roundButton}
+                            >
+                                <History className="h-5 w-5" />
+                            </button>
+                        )}
+                        {answer && shareButton}
+                    </div>
                 </div>
                 <p className="mt-1 text-[15px] text-muted-foreground">
                     Answers from scripture, conference and more, with every
@@ -378,6 +535,14 @@ export default function AskTab({
                 </div>
             )}
 
+            {asked === null && (
+                <RecentAnswers
+                    answers={history}
+                    onOpen={openPast}
+                    onSeeAll={openHistory}
+                />
+            )}
+
             {asked === null ? (
                 <section className="gs-fade mt-4">
                     <h2 className="mb-2.5 px-1 font-sans text-[20px] font-semibold text-foreground">
@@ -434,16 +599,11 @@ export default function AskTab({
                     )}
 
                     {hasAnswer && (
-                        <div className="gs-fade mt-4 rounded-[22px] border border-border/70 bg-[var(--app-card)] p-4">
-                            <AnswerText
-                                segments={segments}
-                                citations={citations}
-                                running={running}
-                                isOpen={isOpen}
-                                onCite={(_, passage) => onOpen(passage)}
-                                className="text-[18px]"
-                            />
-                        </div>
+                        <AnswerCard
+                            answer={{ question: asked, segments, citations }}
+                            running={running}
+                            {...passages}
+                        />
                     )}
 
                     {error && (
@@ -467,35 +627,9 @@ export default function AskTab({
                         </div>
                     )}
 
-                    {hasAnswer && !running && (
-                        <p className="mt-2.5 px-1 text-[13px] leading-snug text-muted-foreground">
-                            Written by AI from the passages below. It can get
-                            things wrong, so read the sources.
-                        </p>
-                    )}
+                    {hasAnswer && !running && <Disclaimer />}
 
-                    {sources.length > 0 && (
-                        <section className="mt-5">
-                            <h2 className="mb-2.5 px-1 font-sans text-[20px] font-semibold text-foreground">
-                                Sources
-                            </h2>
-                            <div className="flex flex-col gap-3">
-                                {sources.map(({ n, passage }) => (
-                                    <ResultCard
-                                        key={n}
-                                        marker={n}
-                                        result={passage}
-                                        saved={isSaved(savedIds, passage)}
-                                        selected={isOpen(passage)}
-                                        onOpen={() => onOpen(passage)}
-                                        onToggleSaved={() =>
-                                            onToggleSaved(passage)
-                                        }
-                                    />
-                                ))}
-                            </div>
-                        </section>
-                    )}
+                    <Sources citations={citations} {...passages} />
 
                     {!running && (
                         <div className="mt-5 flex flex-wrap justify-center gap-3">
@@ -520,9 +654,28 @@ export default function AskTab({
                     )}
                 </section>
             )}
+        </>
+    );
+
+    return (
+        <div className="px-4 pt-[env(safe-area-inset-top)]">
+            {pastAnswer ||
+                (historyOpen ? (
+                    <AnswerHistory
+                        answers={history}
+                        onOpen={openPast}
+                        onRemove={removePast}
+                        onBack={() => {
+                            setHistoryOpen(false);
+                            onScrollToTop();
+                        }}
+                    />
+                ) : (
+                    askPage
+                ))}
 
             <Sheet
-                open={shareOpen && !!answer}
+                open={shareOpen && !!shareable}
                 onOpenChange={setShareOpen}
                 title="Share this answer"
             >

@@ -14,7 +14,7 @@ export default function PrivacyPage() {
             <InfoSection title="In short">
                 <ul>
                     <li>There are no accounts. We don’t ask for your name or email.</li>
-                    <li>Saved passages, and the app’s copies of Ask’s answers, stay on your device.</li>
+                    <li>Saved passages and copies of Ask’s answers stay on your device.</li>
                     <li>Searches and questions are sent to our server and logged with your IP address.</li>
                     <li>Questions you ask in Ask are also sent to Anthropic, whose AI writes the answers.</li>
                     <li>We don’t sell your data or show ads, and the app doesn’t track you across other companies’ apps or websites.</li>
@@ -23,10 +23,10 @@ export default function PrivacyPage() {
 
             <InfoSection title="What stays on your device">
                 <p>
-                    Saved passages, your list of recent searches, copies of results kept for
-                    offline reading, and your settings are stored on your device. The iPhone
-                    and iPad app also keeps your last 100 questions in Ask with their answers;
-                    you can remove them there or in Settings. We don’t keep a list of your
+                    Saved passages, your list of recent searches, up to 100 of your latest
+                    questions in Ask with their answers, copies of results kept for offline
+                    reading, and your settings are stored on your device. You can remove
+                    earlier answers in Ask or in Settings. We don’t keep a list of your
                     saved passages. Deleting the app, or clearing the website’s
                     data in your browser, removes them. A device backup, such as iCloud
                     Backup, may include the app’s data.

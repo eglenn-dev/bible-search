@@ -153,6 +153,8 @@ React 19 + [TanStack Start](https://tanstack.com/start) (Vite) + Tailwind v4 + a
 | `src/components/mobile/` | The app layout (see below): `mobile-app.tsx` is the shell; the rest are its tab bar / sidebar, sheets and pane, cards and controls. |
 | `src/lib/bookmarks.ts` | Saved passages, kept in `localStorage` (`gs-bookmarks`). |
 | `src/lib/recent-searches.ts` | Recent searches (parameters only), kept in `localStorage` (`gs-recent-searches`). |
+| `src/lib/ask-history.ts` | Ask's previous answers, kept in `localStorage` (`gs-ask-history`). |
+| `src/lib/local-list.ts` | The `localStorage` list behind the three above: skips unreadable entries and stays in step across components and browser tabs. |
 | `src/lib/use-is-mobile.ts` | `useAppShell` (which layout to render) and the shell's wide-layout media queries. |
 | `src/lib/install.ts`, `src/components/install-button.tsx` | "Install app": the captured `beforeinstallprompt`, or Safari's menu steps. |
 | `src/components/update-toast.tsx` | Registers the service worker; "A new version is ready · Reload". |

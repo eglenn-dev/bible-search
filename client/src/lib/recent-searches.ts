@@ -4,7 +4,8 @@
 // rebuilds that same URL, so it opens offline whenever the cache still holds
 // it (see vite.config.ts).
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
+import { createLocalList } from "./local-list";
 import { SOURCES, RESULT_COUNTS } from "./types";
 import type { ResultCount, SearchFilters, Source } from "./types";
 
@@ -48,47 +49,10 @@ function isRecentSearch(value: unknown): value is RecentSearch {
     );
 }
 
-// Same external-store shape as bookmarks.ts: a parsed copy so
-// useSyncExternalStore gets a stable array until something changes.
-let cache: RecentSearch[] | null = null;
-const listeners = new Set<() => void>();
-
-function read(): RecentSearch[] {
-    if (cache) return cache;
-    try {
-        const raw = localStorage.getItem(RECENT_SEARCHES_STORAGE_KEY);
-        const parsed: unknown = raw ? JSON.parse(raw) : [];
-        cache = Array.isArray(parsed) ? parsed.filter(isRecentSearch) : [];
-    } catch {
-        cache = [];
-    }
-    return cache;
-}
-
-function write(next: RecentSearch[]): void {
-    cache = next;
-    try {
-        localStorage.setItem(RECENT_SEARCHES_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-        // Private mode or a full quota: the list still works for this visit.
-    }
-    listeners.forEach((listener) => listener());
-}
-
-function subscribe(listener: () => void) {
-    listeners.add(listener);
-    const onStorage = (e: StorageEvent) => {
-        if (e.key === RECENT_SEARCHES_STORAGE_KEY || e.key === null) {
-            cache = null;
-            listener();
-        }
-    };
-    window.addEventListener("storage", onStorage);
-    return () => {
-        listeners.delete(listener);
-        window.removeEventListener("storage", onStorage);
-    };
-}
+const { read, write, useList } = createLocalList(
+    RECENT_SEARCHES_STORAGE_KEY,
+    isRecentSearch,
+);
 
 /** Records a completed search at the top of the list. */
 export function addRecentSearch(entry: Omit<RecentSearch, "at">): void {
@@ -114,9 +78,7 @@ export function clearRecentSearches(): void {
     write([]);
 }
 
-export function useRecentSearches(): RecentSearch[] {
-    return useSyncExternalStore(subscribe, read);
-}
+export const useRecentSearches = useList;
 
 /**
  * Which of `urls` the service worker can answer without the network. Only

@@ -16,6 +16,7 @@ import {
 import { promptInstall, useInstall } from "@/lib/install";
 import { useTheme } from "@/lib/theme";
 import { useCanChooseLayout, type Layout } from "@/lib/use-is-mobile";
+import { cn } from "@/lib/utils";
 import { MANUAL_STEPS } from "../install-button";
 import McpDialog from "../mcp-dialog";
 import Segmented from "./segmented";
@@ -23,6 +24,9 @@ import Segmented from "./segmented";
 interface SettingsTabProps {
     savedCount: number;
     onClearSaved: () => void;
+    /** Ask's previous answers. */
+    answerCount: number;
+    onClearAnswers: () => void;
     /** Back to the classic page (a wide browser tab only). */
     onUseClassic: () => void;
 }
@@ -54,9 +58,46 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
 const row =
     "flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left text-[16px] text-foreground transition-colors active:bg-foreground/[0.06]";
 
+/** Clearing a whole list takes a second tap; the prompt times out. */
+function ClearRow({
+    label,
+    count,
+    onClear,
+}: {
+    label: string;
+    count: number;
+    onClear: () => void;
+}) {
+    const [confirming, setConfirming] = useState(false);
+
+    useEffect(() => {
+        if (!confirming) return;
+        const timer = setTimeout(() => setConfirming(false), 4000);
+        return () => clearTimeout(timer);
+    }, [confirming]);
+
+    return (
+        <button
+            type="button"
+            onClick={() => {
+                setConfirming(!confirming);
+                if (confirming) onClear();
+            }}
+            className={cn(row, "text-destructive")}
+        >
+            <Trash2 className="h-5 w-5 flex-none" />
+            <span className="flex-1">
+                {confirming ? `Tap again to remove all ${count}` : label}
+            </span>
+        </button>
+    );
+}
+
 export default function SettingsTab({
     savedCount,
     onClearSaved,
+    answerCount,
+    onClearAnswers,
     onUseClassic,
 }: SettingsTabProps) {
     const { theme, setTheme } = useTheme();
@@ -64,14 +105,6 @@ export default function SettingsTab({
     // installed app always use it.
     const canChooseLayout = useCanChooseLayout();
     const { installed, canPrompt, manual } = useInstall();
-    // Clearing every bookmark takes a second tap; the prompt times out.
-    const [confirmingClear, setConfirmingClear] = useState(false);
-
-    useEffect(() => {
-        if (!confirmingClear) return;
-        const timer = setTimeout(() => setConfirmingClear(false), 4000);
-        return () => clearTimeout(timer);
-    }, [confirmingClear]);
 
     return (
         <div className="px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
@@ -134,27 +167,25 @@ export default function SettingsTab({
                     />
                 </Group>
 
-                {savedCount > 0 && (
-                    <Group label="Saved passages">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                if (!confirmingClear) {
-                                    setConfirmingClear(true);
-                                    return;
-                                }
-                                setConfirmingClear(false);
-                                onClearSaved();
-                            }}
-                            className={`${row} text-destructive`}
-                        >
-                            <Trash2 className="h-5 w-5 flex-none" />
-                            <span className="flex-1">
-                                {confirmingClear
-                                    ? `Tap again to remove all ${savedCount}`
-                                    : "Clear saved passages"}
-                            </span>
-                        </button>
+                {(savedCount > 0 || answerCount > 0) && (
+                    <Group label="On this device">
+                        {savedCount > 0 && (
+                            <ClearRow
+                                label="Clear saved passages"
+                                count={savedCount}
+                                onClear={onClearSaved}
+                            />
+                        )}
+                        {savedCount > 0 && answerCount > 0 && (
+                            <div className="ml-12 h-px bg-border" />
+                        )}
+                        {answerCount > 0 && (
+                            <ClearRow
+                                label="Clear previous answers"
+                                count={answerCount}
+                                onClear={onClearAnswers}
+                            />
+                        )}
                     </Group>
                 )}
 

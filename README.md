@@ -58,7 +58,7 @@ The Atlas Vector Search index (`vector_index_v2`) indexes `embedding_v2` (384-di
     - `GET /passage/context?id=<result id>&before=2&after=2` — a passage with its surrounding verses or paragraphs, in reading order
     - `GET /verse?reference=Alma%2032:21` — one passage's text + link by exact reference
     - `GET /stats` — precomputed corpus analytics for the `/stats` page
-    - `POST /ask` — **Ask mode**: one question in, a cited answer streamed back as server-sent events (Claude Haiku 5.5 searching the corpora; per-IP quotas and a daily spend cap; not in the OpenAPI spec or MCP). See [docs/ask.md](./docs/ask.md)
+    - `POST /ask` — **Ask mode**: one question in, a cited answer streamed back as server-sent events (Claude Haiku 5.5 searching the corpora; per-IP quotas on the website and a daily spend cap; not in the OpenAPI spec or MCP). See [docs/ask.md](./docs/ask.md)
     - `GET /` — health check (also pings Atlas)
     - `/docs` — Swagger UI; `/openapi.json` — OpenAPI spec
     - `/mcp` — remote **MCP server** for AI agents (Streamable HTTP, tools auto-generated from the spec via FastMCP)

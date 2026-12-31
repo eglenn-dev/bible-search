@@ -35,7 +35,7 @@ xcodebuild -project GospelHelp.xcodeproj -scheme GospelHelp \
 # End-to-end tour against the live API, saving a screenshot of every
 # screen into the .xcresult. Variables: GH_NAME, GH_ORIENTATION
 # (portrait|landscape), GH_THEME (light|dark), GH_ASK=1 (asks one real
-# question, which counts against the day's Ask quota), GH_TEXT_SIZE
+# question, which counts against the day's Ask budget), GH_TEXT_SIZE
 # (a Dynamic Type size, such as AccessibilityL). ScreensTests covers the
 # rest: reference search, filters, stats, links, rotating with a passage
 # open, and Ask's previous answers (also only with GH_ASK=1).
@@ -82,4 +82,5 @@ Text follows the system's text size everywhere, scripture included.
 - **Offline:** GET responses (searches, context, speakers, stats) are also written to a disk cache and served when a request fails, like the web's service worker. Saving a passage prefetches its context.
 - **Share links** are byte-compatible with the web (`https://gospel.help/#saved=v1.…` and `#ask=v1.…`): links made in the app open on the web, and the app opens web links passed to it as `gospelhelp://open#saved=…` (or a `gospel.help` link once universal links are set up). Decoding treats links as untrusted, with the same caps and host allow-list as the web.
 - **Ask** needs permission first (`AskConsent.swift`): the tab explains that questions go to Anthropic, and nothing is sent until it's allowed. Settings turns it off again. App Review requires this (guideline 5.1.2(i)).
-- **Ask** posts to `/ask` with `Origin: https://gospel.help`, since the API only serves Ask to Gospel Help origins. Per-IP quotas and the daily budget apply to the app as to any caller.
+- **Ask** posts to `/ask` with `Origin: https://gospel.help`, since the API only serves Ask to Gospel Help origins.
+- **Questions left** are counted on the device (`AskAllowance.swift`: 10 an hour, 30 a day, on UTC hours and days), not by the server, which can only count by IP address and so gets it wrong behind a VPN or on a shared network. A question counts once the server accepts it, and is handed back if it fails. Requests carry `X-Gospel-Help-Client: ios`, which tells the server to skip its per-IP question quotas. The daily budget still applies, and the app shows its note when that refuses a question.

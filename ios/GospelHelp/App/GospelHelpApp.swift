@@ -2,11 +2,12 @@ import SwiftUI
 
 @main
 struct GospelHelpApp: App {
-    // Shared by every window: what's saved, recent searches, Ask's answers,
-    // the service's health and the speaker list.
+    // Shared by every window: what's saved, recent searches, Ask's answers
+    // and how many questions are left, the service's health and the speaker list.
     @State private var bookmarks = BookmarkStore()
     @State private var recents = RecentSearchStore()
     @State private var askHistory = AskHistoryStore()
+    @State private var askAllowance = AskAllowance()
     @State private var backend = BackendMonitor()
     @State private var speakers = SpeakerStore()
 
@@ -18,6 +19,7 @@ struct GospelHelpApp: App {
                 .environment(bookmarks)
                 .environment(recents)
                 .environment(askHistory)
+                .environment(askAllowance)
                 .environment(backend)
                 .environment(speakers)
                 .environment(NetworkMonitor.shared)
@@ -31,6 +33,7 @@ struct GospelHelpApp: App {
 struct WindowRoot: View {
     @Environment(RecentSearchStore.self) private var recents
     @Environment(AskHistoryStore.self) private var askHistory
+    @Environment(AskAllowance.self) private var askAllowance
     @State private var router = AppRouter()
     @State private var search = SearchModel()
     @State private var ask = AskModel()
@@ -46,7 +49,7 @@ struct WindowRoot: View {
             .preferredColorScheme(appearance.colorScheme)
             .onAppear {
                 search.attach(recents: recents)
-                ask.attach(history: askHistory)
+                ask.attach(history: askHistory, allowance: askAllowance)
             }
             // An answer in progress keeps sending passages to the AI, so
             // withdrawing permission has to end it.

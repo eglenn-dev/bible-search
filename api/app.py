@@ -880,6 +880,16 @@ def _origin_allowed(origin: str | None) -> bool:
     )
 
 
+def _ask_limited(request: Request) -> bool:
+    """Whether the per-IP question quotas apply: to all but the iOS app.
+
+    The app counts questions on the device, since people on one network share
+    an IP. Its header can be forged, like Origin; the day's budget is what
+    bounds the cost, and it covers every caller.
+    """
+    return request.headers.get("x-gospel-help-client") != "ios"
+
+
 def _ask_search(
     query: str,
     sources: list[str] | None,
@@ -924,7 +934,10 @@ def ask_status(request: Request):
     "back at …" note before anyone types a question it would refuse.
     """
     ip, _ = _client_ip_with_source(request)
-    return JSONResponse(ask.status(ip), headers={"Cache-Control": "no-store"})
+    return JSONResponse(
+        ask.status(ip, limited=_ask_limited(request)),
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @api.post("/ask", include_in_schema=False)
@@ -935,14 +948,14 @@ def ask_question(request: Request, body: AskRequest):
         if not ask.is_configured():
             raise ask.AskRejected(503, "Ask isn't available right now.", code="unavailable")
         # Browsers always send Origin on a cross-site POST. Anything else is a
-        # script, which the per-IP quotas and the daily budget still cover.
+        # script, which the daily budget still covers.
         if not _origin_allowed(request.headers.get("origin")):
             raise ask.AskRejected(403, "Ask is only available in the Gospel Help app.")
         question = ask.validate_question(body.question)
         ip, ip_source = _client_ip_with_source(request)
         ask.acquire_slot()
         try:
-            quota = ask.reserve(ip)
+            quota = ask.reserve(ip, limited=_ask_limited(request))
         except BaseException:
             ask.release_slot()
             raise

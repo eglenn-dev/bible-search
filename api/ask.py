@@ -10,7 +10,8 @@ Not a chat: every request starts a fresh conversation with just the question.
 
 Cost and abuse controls, all in MongoDB so they survive restarts:
 
-- per-IP quotas, per hour and per day (``ASK_HOURLY_LIMIT``, ``ASK_DAILY_LIMIT``);
+- per-IP quotas for the website, per hour and per day (``ASK_HOURLY_LIMIT``,
+  ``ASK_DAILY_LIMIT``); the iOS app counts its own questions instead;
 - a global daily spend cap in USD (``ASK_DAILY_BUDGET_USD``) that turns Ask off
   for the rest of the UTC day once it's spent. Each run holds its worst-case
   cost against the cap before it starts and settles to the real cost when it
@@ -332,10 +333,11 @@ def _seconds_until(moment: datetime, now: datetime) -> int:
 @dataclass
 class Quota:
     ip: str
-    hour_key: str
-    day_key: str
-    hour_left: int
-    day_left: int
+    # The IP's counters and what they have left; None when it isn't limited.
+    hour_key: str | None = None
+    day_key: str | None = None
+    hour_left: int | None = None
+    day_left: int | None = None
     # The day's spend doc, and what this run holds against it until it settles.
     spend_key: str = ""
     held_usd: float = 0.0
@@ -391,7 +393,7 @@ def _daily_full(now: datetime) -> AskRejected:
     )
 
 
-def reserve(ip: str) -> Quota:
+def reserve(ip: str, *, limited: bool = True) -> Quota:
     """Hold a run's worst-case cost and take one question from ``ip``'s quotas.
 
     Raises ``AskRejected`` (503 when the day's budget can't cover another run,
@@ -399,6 +401,8 @@ def reserve(ip: str) -> Quota:
     it succeeds, so retrying a failing question still uses the quota;
     ``refund`` hands it back when the failure was ours. The hold is settled
     by ``settle`` when the run ends.
+
+    Not ``limited`` (the iOS app) skips the quotas, never the budget.
     """
     now = datetime.now(UTC)
     hour_id, hour_exp, day_id, day_exp = _windows(now)
@@ -412,6 +416,8 @@ def reserve(ip: str) -> Quota:
         is None
     ):
         raise _budget_closed(now)
+    if not limited:
+        return Quota(ip=ip, spend_key=spend_key, held_usd=RUN_HOLD_USD)
 
     def release_hold() -> None:
         coll.update_one({"_id": spend_key}, {"$inc": {"usd": -RUN_HOLD_USD}})
@@ -455,16 +461,20 @@ def settle(quota: Quota, cost_usd: float) -> None:
         )
 
 
-def status(ip: str) -> dict[str, Any]:
+def status(ip: str, *, limited: bool = True) -> dict[str, Any]:
     """Whether ``ip`` can ask now, without using a question (GET /ask/status).
 
     ``available`` plus, when it's false, the same ``code`` / ``detail`` /
     ``reset_at`` a refused question would get; ``hour_left`` / ``day_left``
-    are this IP's remaining questions.
+    are this IP's remaining questions, left out when it isn't ``limited``.
     """
     if not is_configured():
         return {"available": False, "code": "unavailable", "detail": "Ask isn't available right now."}
     now = datetime.now(UTC)
+    if not limited:
+        if _budget_left_for_a_run(now):
+            return {"available": True}
+        return {"available": False, **_budget_closed(now).body()}
     hour_id, _, day_id, _ = _windows(now)
     hour_key, day_key = f"ip:{ip}:h:{hour_id}", f"ip:{ip}:d:{day_id}"
     counts = {
@@ -487,6 +497,8 @@ def status(ip: str) -> dict[str, Any]:
 
 def refund(quota: Quota) -> None:
     """Give back a question that failed on our side before it was answered."""
+    if quota.day_key is None:
+        return
     try:
         _usage().update_many(
             {"_id": {"$in": [quota.hour_key, quota.day_key]}, "count": {"$gt": 0}},
@@ -696,7 +708,7 @@ class AskRun:
     def events(self) -> Iterator[str]:
         """Run the question to an answer, yielding server-sent events.
 
-        meta {hour_left, day_left}   once, first
+        meta {hour_left, day_left}   once, first (null when not limited)
         search {query}               the model ran a search
         block {}                     a new answer text block starts
         cite {n, passage?}           the current block cites passage n

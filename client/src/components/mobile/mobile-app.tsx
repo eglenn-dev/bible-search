@@ -26,6 +26,11 @@ import {
     toggleBookmark,
     useBookmarks,
 } from "@/lib/bookmarks";
+import {
+    clearAnswers,
+    restoreAnswers,
+    useAskHistory,
+} from "@/lib/ask-history";
 import type { RecentSearch } from "@/lib/recent-searches";
 import { headingFor } from "@/lib/result-display";
 import { hasFilters } from "@/lib/speakers";
@@ -164,6 +169,7 @@ export default function MobileApp({
     const tabPadding = sidebar ? SIDEBAR_PADDING : TAB_PADDING;
 
     const bookmarks = useBookmarks();
+    const answers = useAskHistory();
 
     // Someone with saved passages is worth protecting from storage eviction.
     const hasBookmarks = bookmarks.length > 0;
@@ -324,6 +330,15 @@ export default function MobileApp({
         notify(
             `Removed ${removed.length} ${removed.length === 1 ? "passage" : "passages"}`,
             () => restoreBookmarks(removed),
+        );
+    };
+
+    const clearPrevious = () => {
+        const removed = answers;
+        clearAnswers();
+        notify(
+            `Removed ${removed.length} ${removed.length === 1 ? "answer" : "answers"}`,
+            () => restoreAnswers(removed),
         );
     };
 
@@ -674,6 +689,8 @@ export default function MobileApp({
                             <SettingsTab
                                 savedCount={bookmarks.length}
                                 onClearSaved={clearSaved}
+                                answerCount={answers.length}
+                                onClearAnswers={clearPrevious}
                                 // The classic page has no tabs; drop ?tab= so a
                                 // later switch back opens on Search.
                                 onUseClassic={() => {

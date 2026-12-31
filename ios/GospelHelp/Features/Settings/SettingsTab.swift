@@ -6,10 +6,12 @@ private let formWidth: CGFloat = 760
 struct SettingsTab: View {
     @Environment(BookmarkStore.self) private var bookmarks
     @Environment(RecentSearchStore.self) private var recents
+    @Environment(AskHistoryStore.self) private var askHistory
     @Environment(AppRouter.self) private var router
     @AppStorage("gs-theme") private var appearance: Appearance = .system
     @AppStorage(AskConsent.key) private var askConsented = false
     @State private var confirmingClear = false
+    @State private var confirmingClearAnswers = false
 
     var body: some View {
         NavigationStack {
@@ -40,7 +42,7 @@ struct SettingsTab: View {
                 }
                 .listRowBackground(Color.formRow)
 
-                if bookmarks.count > 0 || !recents.items.isEmpty {
+                if bookmarks.count > 0 || !recents.items.isEmpty || !askHistory.answers.isEmpty {
                     Section {
                         if bookmarks.count > 0 {
                             Button(role: .destructive) {
@@ -58,6 +60,22 @@ struct SettingsTab: View {
                                 Text("You can undo this right after.")
                             }
                         }
+                        if !askHistory.answers.isEmpty {
+                            Button(role: .destructive) {
+                                confirmingClearAnswers = true
+                            } label: {
+                                Label("Clear previous answers", systemImage: "trash")
+                                    .foregroundStyle(Color.destructiveText)
+                            }
+                            .confirmationDialog(
+                                "Remove \(askHistory.answers.count == 1 ? "your previous answer" : "all \(askHistory.answers.count) previous answers")?",
+                                isPresented: $confirmingClearAnswers, titleVisibility: .visible
+                            ) {
+                                Button("Remove All", role: .destructive, action: clearAnswers)
+                            } message: {
+                                Text("You can undo this right after.")
+                            }
+                        }
                         if !recents.items.isEmpty {
                             Button {
                                 recents.clear()
@@ -69,7 +87,7 @@ struct SettingsTab: View {
                     } header: {
                         Text("On this device")
                     } footer: {
-                        Text("Your saved passages and this list of recent searches are kept on this device; there are no accounts.")
+                        Text("Your saved passages, previous answers from Ask and recent searches are kept on this device; there are no accounts.")
                     }
                     .listRowBackground(Color.formRow)
                 }
@@ -114,6 +132,14 @@ struct SettingsTab: View {
         bookmarks.clear()
         router.notify("Removed \(removed.count) \(removed.count == 1 ? "passage" : "passages")") {
             bookmarks.restore(removed)
+        }
+    }
+
+    private func clearAnswers() {
+        let removed = askHistory.answers
+        askHistory.clear()
+        router.notify("Removed \(removed.count) \(removed.count == 1 ? "answer" : "answers")") {
+            askHistory.restore(removed)
         }
     }
 }

@@ -1,12 +1,8 @@
 // Bookmarks for both layouts. There are no accounts, so "saved" means saved
 // on this device: the list lives in localStorage and each entry carries the
 // whole result, which lets the Saved tab render without calling the API.
-//
-// A tiny external store rather than React state so every card, the detail
-// sheet, and the Saved tab stay in step, and so a change in another tab of
-// the same browser shows up here too.
 
-import { useSyncExternalStore } from "react";
+import { createLocalList } from "./local-list";
 import type { Result } from "./types";
 import { fetchPassageContext } from "./passages";
 import { requestPersistentStorage } from "./storage";
@@ -95,49 +91,10 @@ export function isBookmark(value: unknown): value is Bookmark {
     );
 }
 
-// Parsed copy of what's in storage. useSyncExternalStore needs the same array
-// back until something changes, so reads go through this.
-let cache: Bookmark[] | null = null;
-const listeners = new Set<() => void>();
-
-function read(): Bookmark[] {
-    if (cache) return cache;
-    try {
-        const raw = localStorage.getItem(BOOKMARKS_STORAGE_KEY);
-        const parsed: unknown = raw ? JSON.parse(raw) : [];
-        cache = Array.isArray(parsed) ? parsed.filter(isBookmark) : [];
-    } catch {
-        // Unreadable storage or junk JSON — start empty.
-        cache = [];
-    }
-    return cache;
-}
-
-function write(next: Bookmark[]): void {
-    cache = next;
-    try {
-        localStorage.setItem(BOOKMARKS_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-        // Private mode or a full quota: the list still works for this visit.
-    }
-    listeners.forEach((listener) => listener());
-}
-
-function subscribe(listener: () => void) {
-    listeners.add(listener);
-    const onStorage = (e: StorageEvent) => {
-        // key === null means storage was cleared wholesale.
-        if (e.key === BOOKMARKS_STORAGE_KEY || e.key === null) {
-            cache = null;
-            listener();
-        }
-    };
-    window.addEventListener("storage", onStorage);
-    return () => {
-        listeners.delete(listener);
-        window.removeEventListener("storage", onStorage);
-    };
-}
+const { read, write, useList } = createLocalList(
+    BOOKMARKS_STORAGE_KEY,
+    isBookmark,
+);
 
 // A saved passage should still open, surroundings and all, with no
 // connection: fetching its context now leaves a copy in the service worker's
@@ -208,6 +165,4 @@ export function clearBookmarks(): void {
 }
 
 /** The saved list, newest first. */
-export function useBookmarks(): Bookmark[] {
-    return useSyncExternalStore(subscribe, read);
-}
+export const useBookmarks = useList;

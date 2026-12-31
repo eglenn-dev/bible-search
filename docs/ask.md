@@ -32,6 +32,13 @@ The iOS app (`ios/GospelHelp/Services/AskService.swift`) reads the same stream a
 
 `/ask` is a POST, so the service worker never caches it. It is excluded from the OpenAPI spec (`include_in_schema=False`), so it isn't in `/docs` and isn't an MCP tool: agents bring their own model, and every answer here is paid for.
 
+## Previous answers
+
+Both clients keep the last 100 answers on the device, whole with their cited passages, and list them under "Previous answers" in the Ask tab. Reading one again works offline and doesn't use a question. An answer is kept when it finishes, or when it's stopped partway; failed ones aren't. Settings clears them all.
+
+- **Web:** `localStorage` under `gs-ask-history` (`client/src/lib/ask-history.ts`). Saved passages share the same few megabytes, so the list is also capped at a million characters, dropping the oldest first.
+- **iOS:** `ask-history.json` (`ios/GospelHelp/Stores/AskHistoryStore.swift`).
+
 ## Sharing
 
 A finished answer (or one stopped partway) gets a share button, top right and next to "Ask another question". It offers:

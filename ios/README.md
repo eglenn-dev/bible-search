@@ -35,7 +35,7 @@ xcodebuild -project GospelHelp.xcodeproj -scheme GospelHelp \
 # End-to-end tour against the live API, saving a screenshot of every
 # screen into the .xcresult. Variables: GH_NAME, GH_ORIENTATION
 # (portrait|landscape), GH_THEME (light|dark), GH_ASK=1 (asks one real
-# question, which counts against the day's Ask quota), GH_TEXT_SIZE
+# question, which counts against the day's Ask budget), GH_TEXT_SIZE
 # (a Dynamic Type size, such as AccessibilityL). ScreensTests covers the
 # rest: reference search, filters, stats, links, rotating with a passage
 # open, and Ask's previous answers (also only with GH_ASK=1).

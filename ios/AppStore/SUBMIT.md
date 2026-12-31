@@ -83,7 +83,7 @@ Privacy Policy URL: `https://gospel.help/privacy`
 |---|---|---|
 | Search History | Searches, with filters | App Functionality, Analytics |
 | Other User Content | Questions typed into Ask | App Functionality, Analytics |
-| Device ID | IP address: Ask's limits count by it, and it's logged with searches and questions | App Functionality, Analytics |
+| Device ID | IP address: logged with searches and questions, and used to limit how fast requests come in | App Functionality, Analytics |
 | Other Diagnostic Data | App and iOS version, timing, errors | App Functionality, Analytics |
 
 Why "linked": the server stores the IP address beside each search (`api/db.py`, `log_query`) and question (`api/ask.py`, `log_ask`). Apple has no "IP address" type; it says to choose by how you use it. These match `PrivacyInfo.xcprivacy` in the app. Google Analytics is only on the website, so it doesn't belong here.

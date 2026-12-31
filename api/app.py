@@ -948,7 +948,7 @@ def ask_question(request: Request, body: AskRequest):
         if not ask.is_configured():
             raise ask.AskRejected(503, "Ask isn't available right now.", code="unavailable")
         # Browsers always send Origin on a cross-site POST. Anything else is a
-        # script, which the per-IP quotas and the daily budget still cover.
+        # script, which the daily budget still covers.
         if not _origin_allowed(request.headers.get("origin")):
             raise ask.AskRejected(403, "Ask is only available in the Gospel Help app.")
         question = ask.validate_question(body.question)

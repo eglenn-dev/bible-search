@@ -94,7 +94,7 @@ interface Toast {
 }
 
 // Clears the floating tab bar (62px + its offset) at the end of every tab.
-const TAB_PADDING = "pb-[calc(env(safe-area-inset-bottom)+6.5rem)]";
+const TAB_PADDING = "pb-[calc(env(safe-area-inset-bottom)+7rem)]";
 // With the sidebar there's no tab bar to clear.
 const SIDEBAR_PADDING = "pb-[calc(env(safe-area-inset-bottom)+2.5rem)]";
 // What the browser scrolls with from the keyboard.

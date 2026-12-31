@@ -152,6 +152,55 @@ let readingWidth: CGFloat = 700
     UIDevice.current.userInterfaceIdiom == .phone || sizeClass == .compact
 }
 
+/// Extra room under the floating tab bar, which iOS sets close to the bottom
+/// of the screen.
+let tabBarLift: CGFloat = 8
+
+extension View {
+    /// On a tab's content: raises the system tab bar by `lift`. SwiftUI can't
+    /// move it (safe area padding on the `TabView` does nothing), but its
+    /// controller keeps the bar inside any additional safe area.
+    func tabBarLifted(by lift: CGFloat) -> some View {
+        background { TabBarLifter(lift: lift).accessibilityHidden(true) }
+    }
+}
+
+private struct TabBarLifter: UIViewControllerRepresentable {
+    var lift: CGFloat
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.lift = lift
+        controller.apply()
+    }
+
+    final class Controller: UIViewController {
+        var lift: CGFloat = 0
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.isUserInteractionEnabled = false
+        }
+
+        // Not in the tab bar controller yet on the first update.
+        override func viewIsAppearing(_ animated: Bool) {
+            super.viewIsAppearing(animated)
+            apply()
+        }
+
+        func apply() {
+            guard let tabs = tabBarController else { return }
+            // The tab too, or its last line scrolls that much closer to the bar.
+            let content = sequence(first: self as UIViewController, next: \.parent).first { $0.parent === tabs }
+            for controller in [tabs, content].compactMap(\.self)
+            where controller.additionalSafeAreaInsets.bottom != lift {
+                controller.additionalSafeAreaInsets.bottom = lift
+            }
+        }
+    }
+}
+
 /// A tab's large title. With the tabs at the bottom, a plain large title
 /// leaves an empty bar above it, so the title goes in the bar and the subtitle
 /// just under it (in the bar too, it would shrink the title). With the tabs at

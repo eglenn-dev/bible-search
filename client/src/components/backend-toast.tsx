@@ -29,7 +29,7 @@ export default function BackendToast({ backend, appShell }: BackendToastProps) {
             className={cn(
                 "pointer-events-none fixed inset-x-0 z-[55] flex justify-center px-4",
                 appShell && !sidebar
-                    ? "bottom-[calc(env(safe-area-inset-bottom)+5.5rem)]"
+                    ? "bottom-[calc(env(safe-area-inset-bottom)+6rem)]"
                     : "bottom-6",
             )}
         >

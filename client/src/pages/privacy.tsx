@@ -65,7 +65,7 @@ export default function PrivacyPage() {
             <InfoSection title="How we use it">
                 <ul>
                     <li>To return results and answers.</li>
-                    <li>To limit how many questions one connection can ask in an hour and a day, and to prevent abuse.</li>
+                    <li>To limit how many questions one connection can ask on the website in an hour and a day, and to prevent abuse.</li>
                     <li>To see what people look for, fix problems and improve results.</li>
                 </ul>
                 <p>We don’t use it for advertising, and we don’t use it to build a profile of you.</p>

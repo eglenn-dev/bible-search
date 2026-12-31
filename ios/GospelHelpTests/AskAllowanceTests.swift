@@ -45,6 +45,11 @@ import Testing
         #expect(next.leftToday == 30)
     }
 
+    /// Without it the server applies the website's limits per address.
+    @Test func requestsSayTheyComeFromTheApp() {
+        #expect(AskService.request("ask").value(forHTTPHeaderField: "X-Gospel-Help-Client") == "ios")
+    }
+
     /// Asks with permission given, on a stream the test drives.
     private func ask(
         _ store: AskAllowance, _ body: (AskModel, AsyncThrowingStream<AskEvent, Error>.Continuation) async throws -> Void

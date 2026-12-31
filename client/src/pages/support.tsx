@@ -42,8 +42,10 @@ export default function SupportPage() {
 
             <InfoSection title="Why can’t I ask another question?">
                 <p>
-                    Ask has hourly and daily limits, shared by everyone on the same internet
-                    connection, and a total limit for each day. It shows when you can ask again.
+                    Ask has hourly and daily limits, and a total limit for each day across
+                    everyone. In the iOS app the first two are yours alone; on the website
+                    they’re shared by everyone on the same internet connection. It shows when
+                    you can ask again.
                     Search keeps working in the meantime.
                 </p>
             </InfoSection>

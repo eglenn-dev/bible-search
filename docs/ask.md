@@ -18,7 +18,7 @@ app (Ask tab) ──POST /ask──► FastAPI ──► Claude Haiku 5.5 ◄─
 
 | Event | Data | Meaning |
 |---|---|---|
-| `meta` | `{hour_left, day_left}` | Quota left after this question (first event) |
+| `meta` | `{hour_left, day_left}` | Quota left after this question (first event); null for the iOS app |
 | `search` | `{query}` | The model ran a search |
 | `block` | `{}` | A new run of answer text starts |
 | `cite` | `{n, passage?}` | The current run cites source `n`; `passage` (same shape as a `/search` result) comes the first time `n` appears |
@@ -28,7 +28,7 @@ app (Ask tab) ──POST /ask──► FastAPI ──► Claude Haiku 5.5 ◄─
 
 The client (`client/src/lib/ask.ts`, `client/src/components/mobile/ask-tab.tsx`) renders each run of text followed by its citation numbers. Tapping a number, or a card under **Sources**, opens the passage in the same sheet (or split-view pane) as a search result, with Save, Share, context and "More like this".
 
-The iOS app (`ios/GospelHelp/Services/AskService.swift`) reads the same stream and sends `Origin: https://gospel.help`, since a native app has no origin of its own; the quotas and budget apply to it like any caller. It doesn't show the server's `hour_left` / `day_left`: it counts its own questions on the device (`AskAllowance.swift`, the same 10 an hour and 30 a day), because a per-IP count is wrong for someone on a VPN or a shared network. If you change `ASK_HOURLY_LIMIT` or `ASK_DAILY_LIMIT`, change it there too.
+The iOS app (`ios/GospelHelp/Services/AskService.swift`) reads the same stream and sends `Origin: https://gospel.help`, since a native app has no origin of its own. It also sends `X-Gospel-Help-Client: ios`, and the API then skips the per-IP question quotas: the app counts its own questions on the device (`AskAllowance.swift`, the same 10 an hour and 30 a day), because a per-IP count is wrong for someone on a VPN or a shared network. The budget covers it like any caller. If you change `ASK_HOURLY_LIMIT` or `ASK_DAILY_LIMIT` and want the app to match, change it there too.
 
 `/ask` is a POST, so the service worker never caches it. It is excluded from the OpenAPI spec (`include_in_schema=False`), so it isn't in `/docs` and isn't an MCP tool: agents bring their own model, and every answer here is paid for.
 
@@ -58,8 +58,8 @@ Haiku 5.5 bills a request at 5x once its prompt (input + cache reads + cache wri
 
 | Control | Default | Env var |
 |---|---|---|
-| Questions per IP per hour | 10 | `ASK_HOURLY_LIMIT` |
-| Questions per IP per UTC day | 30 | `ASK_DAILY_LIMIT` |
+| Questions per IP per hour (website only) | 10 | `ASK_HOURLY_LIMIT` |
+| Questions per IP per UTC day (website only) | 30 | `ASK_DAILY_LIMIT` |
 | Global spend per UTC day; Ask returns 503 once it can't cover another question | $3.00 | `ASK_DAILY_BUDGET_USD` |
 | Answers in flight per process; extra requests get 503 | 4 | `ASK_MAX_CONCURRENT` |
 | Searches per question | 4 | `ASK_MAX_SEARCHES` |
@@ -72,7 +72,7 @@ The quota counters and the daily spend live in MongoDB (`ask_usage`, `MONGODB_AS
 
 **How the budget stays a hard cap.** Before a question starts, it atomically holds its worst case against the day's spend: every model call it may make (`ASK_MAX_SEARCHES` + 2) at a prompt at the 90K ceiling, all written to the cache, plus a full `max_tokens` of output, which is about $0.09. The hold only goes through if it fits under the budget, so concurrent questions, and questions on other workers, can't overshoot it together. When the question ends, however it ends (answered, failed, or the user left mid-answer), the hold is swapped for what it really cost. If that last write fails or the process dies, the hold stays counted, so errors close Ask early rather than late. As a result Ask closes for the day when less than about $0.09 of the budget is left, and an `ASK_DAILY_BUDGET_USD` below that turns it off. The REST API's general per-IP limit (`RATE_LIMIT`) applies too.
 
-The daily budget is the hard backstop: if quotas are dodged (many IPs, or a forged IP header), the most that can be spent is one day's budget. Also set a monthly spend limit on the Anthropic workspace whose key the API uses.
+The daily budget is the hard backstop: if quotas are dodged (many IPs, a forged IP header, or a script sending the iOS app's `X-Gospel-Help-Client` header), the most that can be spent is one day's budget. Also set a monthly spend limit on the Anthropic workspace whose key the API uses.
 
 ### When Ask is closed
 
@@ -87,6 +87,8 @@ The daily budget is the hard backstop: if quotas are dodged (many IPs, or a forg
 ```
 
 The app checks it each time the Ask tab opens. While a limit is in force, it disables the question box and example questions and shows a neutral note with the reset time in the user's own time zone ("back tomorrow at 6:00 PM": the UTC-midnight reset is evening in the US). The note includes a **Search instead** button. When `reset_at` passes, the box reopens on its own. If a question is refused anyway (a limit hit since the tab opened), the app shows the same note and puts the question back in the box for later.
+
+For the iOS app there are no `hour_left` / `day_left`, and only the budget or an outage closes it from here.
 
 ### Client IP
 

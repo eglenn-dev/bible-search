@@ -2,13 +2,13 @@ import Foundation
 import Observation
 
 /// How many questions this device has left, counted here rather than by the
-/// server. The server counts by IP address, which changes under a VPN or
-/// between networks and can be shared, so its number isn't this person's.
+/// server, which can only count by IP address. That changes under a VPN or
+/// between networks and can be shared, so it isn't this person's number.
 @MainActor
 @Observable
 final class AskAllowance {
-    /// The server's own limits per address (api/ask.py), on the same UTC
-    /// hours and days, so the two agree for someone whose address stays put.
+    /// The same as the website's limits (api/ask.py), on the same UTC hours
+    /// and days.
     nonisolated static let hourly = 10
     nonisolated static let daily = 30
 

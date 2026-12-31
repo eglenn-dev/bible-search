@@ -65,8 +65,7 @@ struct AskClosed: Sendable, Equatable {
 }
 
 enum AskEvent: Sendable {
-    /// The server took the question. It also says how many its address has
-    /// left, which the app counts for itself (see `AskAllowance`).
+    /// The server took the question.
     case accepted
     case search(String)
     /// The whole answer so far.
@@ -199,15 +198,23 @@ enum AskService {
     static let maxQuestionChars = 500
 
     /// The API only answers requests from the Gospel Help web origins; the
-    /// app presents the production one. The server's limits per address and
-    /// the daily budget still apply, as for any caller.
+    /// app presents the production one.
     static let origin = "https://gospel.help"
+
+    /// A request to Ask. The header tells the server it's the app, which
+    /// counts questions itself (see `AskAllowance`), so the website's limits
+    /// per address don't apply. The daily budget does.
+    static func request(_ path: String) -> URLRequest {
+        var request = URLRequest(url: AppConfig.apiBase.appending(path: path))
+        request.setValue("ios", forHTTPHeaderField: "X-Gospel-Help-Client")
+        return request
+    }
 
     /// Why the server wouldn't take a question right now (nil if it would),
     /// without using one. Throws when the check fails; a refused question
     /// then explains itself.
     static func status() async throws -> AskClosed? {
-        var request = URLRequest(url: AppConfig.apiBase.appending(path: "ask/status"))
+        var request = request("ask/status")
         request.cachePolicy = .reloadIgnoringLocalCacheData
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200,
@@ -222,7 +229,7 @@ enum AskService {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    var request = URLRequest(url: AppConfig.apiBase.appending(path: "ask"))
+                    var request = Self.request("ask")
                     request.httpMethod = "POST"
                     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
                     request.setValue("text/event-stream", forHTTPHeaderField: "Accept")

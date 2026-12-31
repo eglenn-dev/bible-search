@@ -16,8 +16,7 @@ final class AskModel {
     private(set) var segments: [AskSegment] = []
     private(set) var citations: [Int: Passage] = [:]
     private(set) var error: String?
-    /// The server refusing questions: the day's budget is spent, or too many
-    /// came from this address.
+    /// The server refusing questions, usually because the day's budget is spent.
     private var refused: AskClosed?
     /// How many questions this device has left.
     private(set) var allowance: AskAllowance?
